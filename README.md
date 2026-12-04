@@ -1,9 +1,5 @@
 <!--
- This file is Free Software under the Apache-2.0 License
- without warranty, see README.md and LICENSES/Apache-2.0.txt for details.
-
  SPDX-License-Identifier: Apache-2.0
-
  SPDX-FileCopyrightText: 2025 German Federal Office for Information Security (BSI) <https://www.bsi.bund.de>
  Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
 -->
@@ -50,3 +46,21 @@ sed -i -e "s|^#secret =.*|secret = \"$(grep -oP 'session key.+secret=\K[0-9a-f]+
 
 or see the [install hints](./docs/installation.md).
 
+### License
+Oasis-Quorum-Calculator (OQC) is Free Software.
+
+Source code written for OQC is placed under the
+[Apache License, Version 2.0](LICENSES/Apache-2.0.txt).
+
+```
+ SPDX-License-Identifier: Apache-2.0
+ SPDX-FileCopyrightText: 2025 German Federal Office for Information Security (BSI) <https://www.bsi.bund.de>
+ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
+```
+
+OQC depends on third party Free Software components
+which have their own right holders and licenses.
+To our best knowledge (at the time when they were added)
+the dependencies are upwards compatible.
+
+The top level dependencies can be seen from [go.mod](./go.mod).
