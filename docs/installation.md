@@ -1,15 +1,15 @@
 # Hints for installing oqc
 
 A few recommendations how to run oqc 
-(writen for Debian GNU/Linux 12 Bookworm).
+(written for Debian GNU/Linux 12 Bookworm).
 (**may not be fully tested**)
 
 * Use a new user `adduser oqc`
-* create directory like /opt/oqc`
-* use caddy for `reverse_proxy unix//run/oqc/oqc_8083.sock`
+* create directory like `/opt/oqc`
+* use [caddy](https://caddyserver.com/) for `reverse_proxy unix//run/oqc/oqc_8083.sock`
 
 
-(after initialisation of the database)
+(after initialization of the database)
 
 ## Install to directory
 
