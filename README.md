@@ -64,3 +64,11 @@ To our best knowledge (at the time when they were added)
 the dependencies are upwards compatible.
 
 The top level dependencies can be seen from [go.mod](./go.mod).
+
+#### OpenMoji
+
+OQC uses OpenMoji emojis as icons: https://github.com/hfg-gmuend/openmoji#license. The following files
+stem from the artifact `openmoji-font.zip` of an OpenMoji-Release:
+
+- `web/static/fonts/OpenMoji-black-glyf.woff2`
+- `web/static/styles/openmoji.css`
