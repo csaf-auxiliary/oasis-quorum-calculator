@@ -56,3 +56,5 @@ In practice you want to save more for a faster recovery:
 * the caddy configuration files, e.g. directory /etc/caddy/
 * notes of the system administration for example, we
   use `/etc/logbuch.txt` for our Debian based GNU/Linux systems.
+* /etc/systemd/system/oqc.service, if you have made local changes
+  to the example version.
