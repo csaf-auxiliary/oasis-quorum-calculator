@@ -93,7 +93,7 @@ func (m *migration) load(cfg *config.Database, funcs template.FuncMap) (string, 
 }
 
 func (db *Database) applyMigrations(ctx context.Context, cfg *config.Database, migs []migration) error {
-	slog.InfoContext(ctx, "Applying migrations", "num", len(migs)-1)
+	slog.InfoContext(ctx, "Checking status of migrations", "num", len(migs)-1)
 	var version int64
 	if err := db.DB.QueryRowContext(
 		ctx, "SELECT max(version) FROM VERSIONS").Scan(&version); err != nil {
@@ -107,13 +107,13 @@ func (db *Database) applyMigrations(ctx context.Context, cfg *config.Database, m
 			continue
 		}
 		if !cfg.Migrate {
-			return errors.New("needing migrations but migration flag is not set")
+			return errors.New("needing migration(s) but migrate flag is not set")
 		}
 		script, err := mig.load(cfg, funcMap)
 		if err != nil {
 			return fmt.Errorf("loading migration %q failed: %w", mig.path, err)
 		}
-		slog.DebugContext(ctx, "applying migration", "path", mig.path)
+		slog.InfoContext(ctx, "applying migration", "path", mig.path)
 		tx, err := db.DB.BeginTx(ctx, nil)
 		if err != nil {
 			return fmt.Errorf("cannot start migrations: %w", err)
@@ -135,7 +135,7 @@ func (db *Database) applyMigrations(ctx context.Context, cfg *config.Database, m
 				"commiting transaction of migration %q failed: %w", mig.path, err)
 		}
 	}
-	slog.InfoContext(ctx, "All migrations applied")
+	slog.InfoContext(ctx, "Migration status: All applied")
 	return nil
 }
 
