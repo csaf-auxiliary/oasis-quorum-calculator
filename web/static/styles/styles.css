@@ -1,3 +1,14 @@
+th hr {
+    background-color: #ccc;
+    margin: 4px 0;
+}
+
+@media(prefers-color-scheme: dark) {
+    th hr {
+        background-color: #555;
+    }
+}
+
 .bg-reached {
     background-color: #22bb45; /* green */
 }
