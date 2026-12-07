@@ -3,6 +3,13 @@
 The sqlite files in this folder contain different states of the application to
 be able to test different scenarios.
 
+## How to process the test cases
+
+For each test case copy the appropriate file to the root folder of the
+repository and rename it to `oqcd.sqlite`. Then follow the listed steps
+and check if the experienced result is the same as the expected (interim)
+result.
+
 ## General entities
 
 All db files contain a **committee named CSAF** and the following users:
