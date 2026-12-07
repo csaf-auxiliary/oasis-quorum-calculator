@@ -36,7 +36,7 @@ Result: `Chair` is not choosen.
 
 Expected result: `Chair` should be selected.
 
-#### 1.2. Test if the problem was solved das Problem durch die Änderungen beseitigt wurde
+#### 1.2. Test if the problem was solved by the changes
 
 Same file and same steps as in 1.1.
 
