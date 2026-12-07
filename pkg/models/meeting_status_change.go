@@ -26,6 +26,8 @@ var (
 	// ErrNewerConcluded is returned if there is a newer meeting
 	// that is already concluded.
 	ErrNewerConcluded   = errors.New("newer concluded")
+	// ErrAlreadyConcluded is returned if a meeting is in review or concluded
+	// when a user tries to run it again.
 	ErrAlreadyConcluded = errors.New("already in review or concluded")
 )
 
