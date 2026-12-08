@@ -1,0 +1,13 @@
+<!--
+ SPDX-License-Identifier: Apache-2.0
+ SPDX-FileCopyrightText: 2026 German Federal Office for Information Security (BSI) <https://www.bsi.bund.de>
+ Software-Engineering: 2026 Intevation GmbH <https://intevation.de>
+-->
+
+# Development
+
+## Membership status changes
+
+After each meeting the backend calculates a new status for each member of the committee if a change
+is necessary at all. The calculation follows the
+[rules declared by OASIS (1.4.4)](https://www.oasis-open.org/policies-guidelines/tc-process-2017-05-26/#membership).
