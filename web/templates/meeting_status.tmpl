@@ -99,14 +99,10 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
   Concluded
 {{ else if $inreview }}
   In review
-{{ else }}
-{{- if $onhold }}[Waiting]
-{{- else }}[<a href="/meeting_status_store?SESSIONID={{ $sessionID }}&meeting={{ $meetingID }}&committee={{ $committeeID }}&status=onhold">Pause</a>]
-{{- end }}
-{{ if or $running $alreadyRunning }}[Running]
-{{- else }}[<a href="/meeting_status_store?SESSIONID={{ $sessionID }}&meeting={{ $meetingID }}&committee={{ $committeeID }}&status=running">Run</a>]
-{{- end }}
-[<a href="/meeting_status_store?SESSIONID={{ $sessionID }}&meeting={{ $meetingID }}&committee={{ $committeeID }}&status=review">Conclude</a>]
+{{ else if $onhold }}
+  Waiting
+{{ else if or $running $alreadyRunning }}
+  Running
 {{ end }}
 {{ else }}
 {{ if $concluded }}Concluded
@@ -194,6 +190,31 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
 </form>
 {{ end }}
 </fieldset>
+{{ if or $chair $secretary $staff }}
+  {{ if or $running $alreadyRunning }}
+    <a
+      class="button"
+      href="/meeting_status_store?SESSIONID={{ $sessionID }}&meeting={{ $meetingID }}&committee={{ $committeeID }}&status=onhold"
+    >
+     Pause
+    </a>
+  {{ else if $onhold }}
+    <a
+      class="button"
+      href="/meeting_status_store?SESSIONID={{ $sessionID }}&meeting={{ $meetingID }}&committee={{ $committeeID }}&status=running"
+    >
+     Run
+    </a>
+  {{ end }}
+  {{ if or $running $alreadyRunning $onhold }}
+    <a
+      class="button"
+      href="/meeting_status_store?SESSIONID={{ $sessionID }}&meeting={{ $meetingID }}&committee={{ $committeeID }}&status=review"
+    >
+      Conclude
+    </a>
+  {{ end }}
+{{ end }}
 {{ end }}
 {{ if and $showHistories $concluded  }}
   <fieldset>
