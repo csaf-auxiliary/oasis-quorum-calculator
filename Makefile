@@ -31,7 +31,6 @@ build:
 	$(GOBUILD)
 	go build $(LDFLAGS) -o $(BUILD_DIR)/sendaccountmails ./cmd/sendaccountmails
 	go build $(LDFLAGS) -o $(BUILD_DIR)/createusers ./cmd/createusers
-	go build $(LDFLAGS) -o $(BUILD_DIR)/importcommittee ./cmd/importcommittee
 	go build $(LDFLAGS) -o $(BUILD_DIR)/exportmeeting ./cmd/exportmeeting
 
 run: build
