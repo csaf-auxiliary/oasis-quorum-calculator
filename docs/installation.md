@@ -53,8 +53,8 @@ In practice you want to save more for a faster recovery:
 
 * all of `/opt/oqc/` which includes the two minimum items,
   but also the config file and the exact binary that was used.
-* the caddy configuration files, e.g. directory /etc/caddy/
+* the caddy configuration files, e.g. directory `/etc/caddy/`
 * notes of the system administration for example, we
   use `/etc/logbuch.txt` for our Debian based GNU/Linux systems.
-* /etc/systemd/system/oqc.service, if you have made local changes
+* `/etc/systemd/system/oqc.service`, if you have made local changes
   to the example version.
