@@ -165,13 +165,11 @@ Steps:
 
 Result: The members should have the same statuses as in the result of 2.1.
 
-### 3. Deactivate user
-
-#### 3.1 Deactivate a normal user
+### 3. Deactivate users
 
 Steps:
 
-1. Copy DB file `tests/3.2-two-meetings.sqlite` to the root directory of this repository and rename it to `oqcd.sqlite`
+1. Copy DB file `tests/3.1-one-meeting.sqlite` to the root directory of this repository and rename it to `oqcd.sqlite`
 2. Checkout branch `add-review-step`
 3. Run `make`
 4. Start backend
@@ -199,26 +197,21 @@ Next steps:
 
 Expected result: `mason` is not listed as an attendee.
 
-#### 3.2 Deactivate chair
+Next steps:
 
-Steps:
-
-1. Copy DB file `tests/3.2-two-meetings.sqlite` to the root directory of this repository and rename it to `oqcd.sqlite`
-2. Checkout branch `add-review-step`
-3. Run `make`
-4. Start backend
-5. Sign in as `admin`
-6. Click on "users" in the header
-7. Select the checkbox of `florence`
-8. Click on "Deactivate"
+16. Sign out
+17. Sign in as `admin`
+18. Click on "users" in the header
+19. Select the checkbox of `florence`
+20. Click on "Deactivate"
 
 Exptected interim result: `florence` is not listed anymore.
 
 Next steps:
 
-9. Sign out
-10. Sign in as `mason`
-11. Click on the first meeting
+21. Sign out
+22. Sign in as `konrad`
+23. Click on the first meeting (2026-09-01 06:29 UTC)
 
 Result: `florence` is listed in the list of attendees.
 
