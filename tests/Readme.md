@@ -101,32 +101,25 @@ Next steps:
 20. Click on "zehra" in the table at the top of this page
 
 Exptected result: A new page appears with a "Member status history". In a table there are
-two status changes. One from "Non-Voting-Member" without a value for Login (because this field
+two status changes. One to "Non-Voting-Member" without a value for "Changed By" (because the appropriate DB column
 was added to the table in the database _after_ the migration) and one to the status "Voting
 Member" which was caused by `florence`. The second entry also includes a link to the meeting
 which led to the status change.
 
-#### 2.2 Status change in the members overview of the committee
+Next steps:
 
-Steps:
-
-1. Copy DB file `tests/3.2-two-meetings.sqlite` to the root directory of this repository and rename it to `oqcd.sqlite`
-2. Checkout branch `add-review-step`
-3. Run `make`
-4. Start backend
-5. Sign in as `florence`
-6. Click on "chair" in the header
-7. Click on "Members overview"
-8. Click on "Edit" in the row with the nickname `mason`
-9. Set the status to "Non-Voting Member"
-10. Click on "Apply"
+21. Click on "chair" in the header
+22. Click on "Members overview"
+23. Click on "Edit" in the row with the nickname `mason`
+24. Set the status to "Non-Voting Member"
+25. Click on "Apply"
 
 Exptected interim result: The select element disappeared and the status "Non-Voting Member" is
 displayed as normal text in the table row.
 
-Steps:
+Next steps:
 
-11. Click on the nickname `mason`
+26. Click on the nickname `mason`
 
 Expected result: A table with two entries is shown. The latest entry contains the newest status
 "Non-Voting Member".
