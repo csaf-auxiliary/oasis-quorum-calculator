@@ -124,11 +124,11 @@ Next steps:
 Expected result: A table with two entries is shown. The latest entry contains the newest status
 "Non-Voting Member".
 
-#### 2.3 Review of first meeting finished after review of second meeting
+#### 2.2 Review of first meeting finished after review of second meeting
 
 If the latest meeting was finished including the review and a previous meeting is getting reviewed after that this should have no impact on the member status of the committee members.
 
-##### 2.3.1
+##### 2.2.1
 
 Steps:
 
@@ -145,7 +145,7 @@ Steps:
 
 Result: The members should have the same statuses as in the result of 2.1.
 
-##### 2.3.2
+##### 2.2.2
 
 **Currently, this test does not succeed because of the problem explained in https://github.com/csaf-auxiliary/oasis-quorum-calculator/issues/71.**
 
