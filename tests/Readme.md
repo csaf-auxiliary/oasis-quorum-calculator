@@ -217,7 +217,9 @@ Result: `florence` is listed in the list of attendees.
 
 ### 4. Hint about meetings in review
 
-#### 4.1 Hint about single meeting in review
+When there are meetings in review and a new meeting is created a message
+is shown to the chairs informing about those meetings. Normal users
+should not see these messages.
 
 Steps:
 
@@ -225,51 +227,42 @@ Steps:
 2. Checkout branch `add-review-step`
 3. Run `make`
 4. Start backend
-5. Sign in as `florence`
-6. Click on "chair" in the header
+5. Sign in as `mason`
+6. Click on "member" in the header
 7. Click on "Waiting"
+
+Expected interim result: **No** message about the meeting in review is displayed at the top.
+
+8. Sign out
+9. Sign in as `florence`
+10. Click on "chair" in the header
+11. Click on "Waiting"
 
 Expected interim result: A message at the top explains that there is one meeting
 still in review. There is also a link to this meeting.
 
 Next steps:
 
-8. Click on "Conclude"
+12. Click on "Conclude"
 
 Expected interim result: The message should not be visible anymore.
 
-9. Click on "Confirm"
+Next steps:
 
-Expected result: The message should still not be visible.
+13. Click on "chair" in the header
+14. Click on "Create meeting"
+15. Click on "Create"
+16. Click on "Waiting" in the list of meetings
 
-#### 4.2 Hint about two meetings in review
-
-Steps:
-
-1. Copy DB file `tests/5.2-two-meetings-in-review.sqlite` to the root directory of this repository and rename it to `oqcd.sqlite`
-2. Checkout branch `add-review-step`
-3. Run `make`
-4. Start backend
-5. Sign in as `florence`
-6. Click on "chair" in the header
-7. Click on "Waiting"
-
-Expected result: A message at the top explains that there are two meetings
+Expected interim result: A message at the top explains that there are two meetings
 still in review. There are also links to this meetings.
 
-#### 4.3 No hint about meetings in review for normal users
+Next steps:
 
-Steps:
+17. Click on "Conclude"
+18. Click on "Confirm"
 
-1. Copy DB file `tests/5.2-two-meetings-in-review.sqlite` to the root directory of this repository and rename it to `oqcd.sqlite`
-2. Checkout branch `add-review-step`
-3. Run `make`
-4. Start backend
-5. Sign in as `mason`
-6. Click on "chair" in the header
-7. Click on "Waiting"
-
-Expected result: **No** message about meeting in review is displayed at the top.
+Expected result: The message should not be visible.
 
 ### 5. Meetings in review from member perspective
 
