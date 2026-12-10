@@ -27,6 +27,7 @@ All db files contain a **committee named CSAF** and the following users:
 ### 1. Migration and initial assignment of role `chair`
 
 Steps:
+
 1. Copy DB file `tests/1-main-no-roles.sqlite` to the root directory of this repository and rename it to `oqcd.sqlite`
 2. Checkout branch `add-review-step`
 3. Run `make`
@@ -54,6 +55,7 @@ Result: The users should have the following statuses and roles:
 #### 2.1 Review step with status changes
 
 Steps:
+
 1. Copy DB file `tests/3.1-one-meeting.sqlite` to the root directory of this repository and rename it to `oqcd.sqlite`
 2. Checkout branch `add-review-step`
 3. Run `make`
@@ -74,6 +76,7 @@ columns for any of the users. Only for user `zehra` there is a change because th
 status is "Non-Voting Member" and the new status is "Voting-Member".
 
 Next steps:
+
 14. Click on "Edit" in the row with user `konrad`
 15. Select the option "Voting Member" for user `konrad`
 16. Click on "Apply"
@@ -84,6 +87,7 @@ Exptected interim result: The meeting overview appears. In the lower area is a s
 which tell that these users have the new status "Voting Member".
 
 Next steps:
+
 18. Click on "chair" in the header
 19. Click on "Meetings overview"
 
@@ -93,6 +97,7 @@ date of the first meeting a hint "No changes" is located and below the date of t
 the status changes of `zehra` and `konrad` are shown.
 
 Next steps:
+
 20. Click on "zehra" in the table at the top of this page
 
 Exptected result: A new page appears with a "Member status history". In a table there are
@@ -104,6 +109,7 @@ which led to the status change.
 #### 2.2 Status change in the members overview of the committee
 
 Steps:
+
 1. Copy DB file `tests/3.2-two-meetings.sqlite` to the root directory of this repository and rename it to `oqcd.sqlite`
 2. Checkout branch `add-review-step`
 3. Run `make`
@@ -119,6 +125,7 @@ Exptected interim result: The select element disappeared and the status "Non-Vot
 displayed as normal text in the table row.
 
 Steps:
+
 11. Click on the nickname `mason`
 
 Expected result: A table with two entries is shown. The latest entry contains the newest status
@@ -170,6 +177,7 @@ Result: The members should have the same statuses as in the result of 2.1.
 #### 3.1 Deactivate a normal user
 
 Steps:
+
 1. Copy DB file `tests/3.2-two-meetings.sqlite` to the root directory of this repository and rename it to `oqcd.sqlite`
 2. Checkout branch `add-review-step`
 3. Run `make`
@@ -182,6 +190,7 @@ Steps:
 Exptected interim result: `mason` is not listed anymore.
 
 Next steps:
+
 9. Sign out
 10. Sign in as `florence`
 11. Open the first meeting (2026-09-01 06:29 UTC)
@@ -189,6 +198,7 @@ Next steps:
 Exptected interim result: `mason` is listed in the table with the attendees.
 
 Next steps:
+
 12. Click on "chair" in the header
 13. Click on "Create meeting"
 14. Click on "Create"
@@ -199,6 +209,7 @@ Expected result: `mason` is not listed as an attendee.
 #### 3.2 Deactivate chair
 
 Steps:
+
 1. Copy DB file `tests/3.2-two-meetings.sqlite` to the root directory of this repository and rename it to `oqcd.sqlite`
 2. Checkout branch `add-review-step`
 3. Run `make`
@@ -211,6 +222,7 @@ Steps:
 Exptected interim result: `florence` is not listed anymore.
 
 Next steps:
+
 9. Sign out
 10. Sign in as `mason`
 11. Click on the first meeting
