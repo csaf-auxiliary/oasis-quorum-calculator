@@ -24,44 +24,21 @@ All db files contain a **committee named CSAF** and the following users:
 
 ## Test cases
 
-### 1. Initial assignment of role `chair` works
-
-#### 1.1 Reproduce the problem
-
-File: `1-main-no-roles.sqlite`
+### 1. Migration and initial assignment of role `chair`
 
 Steps:
-- Checkout branch `main`
-- Build OQC
-- Start backend
-- Sign in as admin
-- Open user settings for `florence`
-- Set member status `Voting Member` and role `Chair` for user `florence`
-- Save
+1. Copy DB file `tests/1-main-no-roles.sqlite` to the root directory of this repository and rename it to `oqcd.sqlite`
+2. Checkout branch `add-review-step`
+3. Run `make`
+4. Run migration
+5. Start backend
+6. Sign in as `admin`
+7. Open user settings for `florence`
+8. Select role `Chair`
+9. Save
+10. Navigate to users and check their statuses and roles
 
-Result: `Chair` is not choosen.
-
-Expected result: `Chair` should be selected.
-
-#### 1.2. Test if the problem was solved by the changes
-
-Same file and same steps as in 1.1.
-
-Result: `Chair` is selected.
-
-### 2. Migration
-
-#### 2.1 User, roles and member history are preserved
-
-File: `2-main-with-roles-and-statuses.sqlite`
-
-Steps:
-- Checkout branch `main`
-- Build OQC and start the backend so it creates a new DB
-- Stop the backend
-- Checkout branch `add-review-step`
-- Build OQC again
-- Apply the migration
+Expected result: `Chair` is still selected.
 
 Result: The users should have the following statuses and roles:
 
