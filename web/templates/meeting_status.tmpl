@@ -42,7 +42,7 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
       <a href="/meeting_review?meeting={{ $meetingInReview.ID }}&committee={{ $committeeID }}">
         <time datetime="{{ $meetingInReview.StartTime.UTC.Format "2006-01-02T15:04:05Z07:00" }}">{{ $meetingInReview.StartTime.UTC.Format "2006-01-02 15:04 MST" }}</time>
       </a>
-      so the member statuses displayed below is only preliminary.
+      so the member statuses displayed below are only preliminary.
     {{- end }}
     {{- if eq (len $prevReviewMeetings) 2 }}
       {{- $firstMeetingInReview := index $prevReviewMeetings 0 }}
