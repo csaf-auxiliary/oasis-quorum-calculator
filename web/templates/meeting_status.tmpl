@@ -28,7 +28,6 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
 {{- $notOnlyMember  := or .User.IsAdmin $chair -}}
 {{- $userNickname   := .User.Nickname }}
 {{- $histories      := .Histories }}
-{{- $showHistories  := $notOnlyMember }}
 {{- $newStatus  := .NewStatus }}
 {{- $statusChanges  := .StatusChanges }}
 {{- $prevReviewMeetings  := .PrevReviewMeetings }}
@@ -216,7 +215,7 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
   {{ end }}
 {{ end }}
 {{ end }}
-{{ if and $showHistories $concluded  }}
+{{ if $concluded }}
   <fieldset>
     <legend>Member status changes</legend>
     {{ if not (eq (len $statusChanges) 0) }}
