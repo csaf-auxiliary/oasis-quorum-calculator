@@ -1,3 +1,14 @@
+th hr {
+    background-color: #ccc;
+    margin: 4px 0;
+}
+
+@media(prefers-color-scheme: dark) {
+    th hr {
+        background-color: #555;
+    }
+}
+
 .bg-reached {
     background-color: #22bb45; /* green */
 }
@@ -6,4 +17,15 @@
     background-color: #ff0f0f; /* red */
 }
 
+.editable-member-status {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+}
 
+.editable-member-status .action {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+}
