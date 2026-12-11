@@ -59,161 +59,166 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
 {{- end }}
 
 {{- if $running }}
-<p><a href="/meeting_status?SESSIONID={{ $sessionID }}&meeting={{ $meetingID }}&committee={{ $committeeID }}"
+  <p><a href="/meeting_status?SESSIONID={{ $sessionID }}&meeting={{ $meetingID }}&committee={{ $committeeID }}"
       >&#x27F3; Refresh to see who has attended recently.</a>
-</p>
+  </p>
 
-{{- if not (index $attendees $userNickname) }}
-<a href="/member_attend?SESSIONID={{ $sessionID }}&meeting={{ $meetingID }}&committee={{ $committeeID }}&attend=true&redirect=meeting_status">
-  <mark>Click&nbsp;to&nbsp;record&nbsp;my&nbsp;attendance!</mark>
-</a>
-{{ else }}
-<a href="/member_attend?SESSIONID={{ $sessionID }}&meeting={{ $meetingID }}&committee={{ $committeeID }}&attend=false&redirect=meeting_status">
-  <mark>Click&nbsp;to&nbsp;unregister&nbsp;my&nbsp;attendance!</mark>
-</a>
-{{ end }}
-
+  {{- if not (index $attendees $userNickname) }}
+    <a href="/member_attend?SESSIONID={{ $sessionID }}&meeting={{ $meetingID }}&committee={{ $committeeID }}&attend=true&redirect=meeting_status">
+      <mark>Click&nbsp;to&nbsp;record&nbsp;my&nbsp;attendance!</mark>
+    </a>
+  {{ else }}
+    <a href="/member_attend?SESSIONID={{ $sessionID }}&meeting={{ $meetingID }}&committee={{ $committeeID }}&attend=false&redirect=meeting_status">
+      <mark>Click&nbsp;to&nbsp;unregister&nbsp;my&nbsp;attendance!</mark>
+    </a>
+  {{ end }}
 {{- end }}
 <p>
 <strong>Committee</strong>: {{ $committeeName }}<br>
 {{ with .Meeting }}
- <strong>Meeting</strong>: <time datetime="{{ .StartTime.UTC.Format "2006-01-02T15:04:05Z07:00" }}">{{ .StartTime.UTC.Format "2006-01-02 15:04 MST" }}</time>/<time
-   datetime="{{ .Duration | DatetimeHoursMinutes }}">{{ .Duration | HoursMinutes }}</time><br>
-{{ if .Description }}<strong>Description</strong>: {{ .Description }}<br>{{ end }}
+  <strong>Meeting</strong>: <time datetime="{{ .StartTime.UTC.Format "2006-01-02T15:04:05Z07:00" }}">{{ .StartTime.UTC.Format "2006-01-02 15:04 MST" }}</time>/<time
+    datetime="{{ .Duration | DatetimeHoursMinutes }}">{{ .Duration | HoursMinutes }}</time><br>
+  {{ if .Description }}<strong>Description</strong>: {{ .Description }}<br>{{ end }}
 {{ end }}
 <br>
-{{ if $gathering }}<strong>This is only a gathering meeting!</strong>
+{{ if $gathering }}
+  <strong>This is only a gathering meeting!</strong>
 {{ else }}
-<strong>Quorum</strong>:
-<span class="{{ .Quorum.Number }} {{if .Quorum.Reached }}bg-reached{{else}}bg-notreached{{end}}">
-{{ if not .Quorum.Reached }}not {{ end }}reached</span>
-({{ .Quorum.Number }} of {{ .Quorum.Voting }} voting members needed)
-<br>
-<strong>Attending Voting Members</strong>:
-{{ .Quorum.AttendingVoting }} ({{ printf "%.1f" .Quorum.Percent }}%)
-<br>
-<strong>Status</strong>:
-{{ if or $chair $secretary $staff }}
-{{ if $concluded }}
-  Concluded
-{{ else if $inreview }}
-  In review
-{{ else if $onhold }}
-  Waiting
-{{ else if or $running $alreadyRunning }}
-  Running
+  <strong>Quorum</strong>:
+  <span class="{{ .Quorum.Number }} {{if .Quorum.Reached }}bg-reached{{else}}bg-notreached{{end}}">
+  {{ if not .Quorum.Reached }}not {{ end }}reached</span>
+  ({{ .Quorum.Number }} of {{ .Quorum.Voting }} voting members needed)
+  <br>
+  <strong>Attending Voting Members</strong>:
+  {{ .Quorum.AttendingVoting }} ({{ printf "%.1f" .Quorum.Percent }}%)
+  <br>
+  <strong>Status</strong>:
+  {{ if or $chair $secretary $staff }}
+    {{ if $concluded }}
+      Concluded
+    {{ else if $inreview }}
+      In review
+    {{ else if $onhold }}
+      Waiting
+    {{ else if or $running $alreadyRunning }}
+      Running
+    {{ end }}
+  {{ else }}
+    {{ if $concluded }}
+      Concluded
+    {{ else if $inreview }}
+      Review
+    {{ else if $onhold }}
+      Waiting
+    {{ else if $running }}
+      Running
+    {{ end }}
+  {{ end }}
 {{ end }}
-{{ else }}
-{{ if $concluded }}Concluded
-{{ else if $inreview }}Review
-{{ else if $onhold }}Waiting
-{{ else if $running }}Running
-{{ end }}
-{{ end }}
-{{ end }}
+
 {{ if .Members }}
-{{- $statusVoting     := MemberStatus "voting" }}
-{{- $statusMember     := MemberStatus "member" }}
-{{- $statusNoneVoting := MemberStatus "nonevoting" }}
-<fieldset>
-<legend>Attendees</legend>
-{{ if $allowWrite -}}
-<form action="/meeting_attend_store" method="post" accept-charset="UTF-8">
-{{- end }}
-<table>
-<thead>
-  <tr>
-    {{ if $allowWrite }}<th>Selection</th>{{ end }}
-    <th>Attending</th>
-    <th>First name</th>
-    <th>Last name</th>
-    {{ if $notOnlyMember }}
-          <th>Login</th>
-    {{ end }}
-{{ if not $gathering }}
-    <th>Voting<br>Member</th>
-    <th>Non-Voting<br>Member</th>
-    <th>Persistent<br>Non-Voting<br>Member</th>
-{{ end }}
-  </tr>
-</thead>
-<tbody>
-{{ range .Members }}
-  <tr>
-    {{ if $allowWrite }}
-    <td><input type="checkbox"
-               name="attend"
-               value="{{ .User.Nickname }}"></td>
+  {{- $statusVoting     := MemberStatus "voting" }}
+  {{- $statusMember     := MemberStatus "member" }}
+  {{- $statusNoneVoting := MemberStatus "nonevoting" }}
+  <fieldset>
+    <legend>Attendees</legend>
+    {{ if $allowWrite -}}
+      <form action="/meeting_attend_store" method="post" accept-charset="UTF-8">
     {{- end }}
-    <td>{{ if index $attendees .User.Nickname }}&check;{{ end }}</td>
-    <td>{{ if ne .User.Firstname nil }}{{ .User.Firstname }}{{ end }}</td>
-    <td>{{ if ne .User.Lastname nil }}{{ .User.Lastname }}{{ end }}</td>
-    {{ if $notOnlyMember }}
-        <td>{{ .User.Nickname }}</td>
-    {{ end }}
-{{ if not $gathering }}
-    <td>{{ if eq .Status $statusVoting }}&check;{{ end }}</td>
-    <td>{{ if eq .Status $statusMember }}&check;{{ end }}</td>
-    <td>{{ if eq .Status $statusNoneVoting }}&check;{{ end }}</td>
-{{ end }}
-  </tr>
-{{ end }}
-<tfoot>
-  <tr>
+    <table>
+      <thead>
+        <tr>
+          {{ if $allowWrite }}<th>Selection</th>{{ end }}
+          <th>Attending</th>
+          <th>First name</th>
+          <th>Last name</th>
+          {{ if $notOnlyMember }}
+            <th>Login</th>
+          {{ end }}
+          {{ if not $gathering }}
+            <th>Voting<br>Member</th>
+            <th>Non-Voting<br>Member</th>
+            <th>Persistent<br>Non-Voting<br>Member</th>
+          {{ end }}
+        </tr>
+      </thead>
+      <tbody>
+        {{ range .Members }}
+          <tr>
+            {{ if $allowWrite }}
+              <td><input type="checkbox"
+                 name="attend"
+                 value="{{ .User.Nickname }}"></td>
+            {{- end }}
+            <td>{{ if index $attendees .User.Nickname }}&check;{{ end }}</td>
+            <td>{{ if ne .User.Firstname nil }}{{ .User.Firstname }}{{ end }}</td>
+            <td>{{ if ne .User.Lastname nil }}{{ .User.Lastname }}{{ end }}</td>
+            {{ if $notOnlyMember }}
+              <td>{{ .User.Nickname }}</td>
+            {{ end }}
+            {{ if not $gathering }}
+              <td>{{ if eq .Status $statusVoting }}&check;{{ end }}</td>
+              <td>{{ if eq .Status $statusMember }}&check;{{ end }}</td>
+              <td>{{ if eq .Status $statusNoneVoting }}&check;{{ end }}</td>
+            {{ end }}
+          </tr>
+        {{ end }}
+        <tfoot>
+          <tr>
+            {{ if $allowWrite }}
+              <td></td>
+            {{ end }}
+              <td>{{ .Quorum.Attending }}</td>
+              <td><strong>Total</strong>: {{ .Quorum.Total }}</td>
+              <td></td>
+            {{ if $notOnlyMember }}
+              <td></td>
+            {{ end }}
+            {{ if not $gathering }}
+              <td>{{ .Quorum.Voting }}</td>
+              <td>{{ .Quorum.Member }}</td>
+              <td>{{ .Quorum.NonVoting }}</td>
+            {{ end }}
+          </tr>
+        </tfoot>
+      </tbody>
+    </table>
     {{ if $allowWrite }}
-      <td></td>
+      <input type="hidden" name="SESSIONID" value="{{ $sessionID }}">
+      <input type="hidden" name="meeting" value="{{ $meetingID }}">
+      <input type="hidden" name="committee" value="{{ $committeeID }}">
+      <input type="hidden" name="rendered" value="{{ Now.UnixMicro }}">
+      <input type="submit" name="action" value="Mark as Attending">
+      <input type="submit" name="action" value="Mark as Not Attending">
+      <input type="reset" value="Reset">
+      </form>
     {{ end }}
-      <td>{{ .Quorum.Attending }}</td>
-      <td><strong>Total</strong>: {{ .Quorum.Total }}</td>
-      <td></td>
-    {{ if $notOnlyMember }}
-      <td></td>
+  </fieldset>
+  {{ if or $chair $secretary $staff }}
+    {{ if or $running $alreadyRunning }}
+      <a
+        class="button"
+        href="/meeting_status_store?SESSIONID={{ $sessionID }}&meeting={{ $meetingID }}&committee={{ $committeeID }}&status=onhold"
+      >
+       Pause
+      </a>
+    {{ else if $onhold }}
+      <a
+        class="button"
+        href="/meeting_status_store?SESSIONID={{ $sessionID }}&meeting={{ $meetingID }}&committee={{ $committeeID }}&status=running"
+      >
+       Run
+      </a>
     {{ end }}
-    {{ if not $gathering }}
-      <td>{{ .Quorum.Voting }}</td>
-      <td>{{ .Quorum.Member }}</td>
-      <td>{{ .Quorum.NonVoting }}</td>
+    {{ if or $running $alreadyRunning $onhold }}
+      <a
+        class="button"
+        href="/meeting_status_store?SESSIONID={{ $sessionID }}&meeting={{ $meetingID }}&committee={{ $committeeID }}&status=review"
+      >
+        Conclude
+      </a>
     {{ end }}
-  </tr>
-</tfoot>
-</tbody>
-</table>
-{{ if $allowWrite }}
-<input type="hidden" name="SESSIONID" value="{{ $sessionID }}">
-<input type="hidden" name="meeting" value="{{ $meetingID }}">
-<input type="hidden" name="committee" value="{{ $committeeID }}">
-<input type="hidden" name="rendered" value="{{ Now.UnixMicro }}">
-<input type="submit" name="action" value="Mark as Attending">
-<input type="submit" name="action" value="Mark as Not Attending">
-<input type="reset" value="Reset">
-</form>
-{{ end }}
-</fieldset>
-{{ if or $chair $secretary $staff }}
-  {{ if or $running $alreadyRunning }}
-    <a
-      class="button"
-      href="/meeting_status_store?SESSIONID={{ $sessionID }}&meeting={{ $meetingID }}&committee={{ $committeeID }}&status=onhold"
-    >
-     Pause
-    </a>
-  {{ else if $onhold }}
-    <a
-      class="button"
-      href="/meeting_status_store?SESSIONID={{ $sessionID }}&meeting={{ $meetingID }}&committee={{ $committeeID }}&status=running"
-    >
-     Run
-    </a>
   {{ end }}
-  {{ if or $running $alreadyRunning $onhold }}
-    <a
-      class="button"
-      href="/meeting_status_store?SESSIONID={{ $sessionID }}&meeting={{ $meetingID }}&committee={{ $committeeID }}&status=review"
-    >
-      Conclude
-    </a>
-  {{ end }}
-{{ end }}
 {{ end }}
 {{ if $concluded }}
   <fieldset>
