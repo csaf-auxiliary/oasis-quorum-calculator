@@ -52,11 +52,23 @@ Result: The users should have the following statuses and roles:
 
 ### 2. Status changes
 
-#### 2.1 Review step with status changes
+Among other things this test case tests the automatic calculation of status changes made by the backend.
+
+The DB file for this test case contains these users:
+
+| Login    | Status                 | Role    | PW (without whitespace) |
+| -------- | ---------------------- | ------- | ----------------------- |
+| florence | `Voting`               | `chair` | (see above)             |
+| jamie    | `Voting`               |         | WimecdEKn0Mz            |
+| mason    | `Permanent-non-voting` |         | (see above)             |
+| konrad   | `Non-voting`           |         | (see above)             |
+| zehra    | `Non-voting`           |         | (see above)             |
+| darian   | `Voting`               |         | lkGJiHSOiRAk            |
+| shae     | `Non-voting`           |         | 9fFQDVNH887M            |
 
 Steps:
 
-1. Copy DB file `tests/3.1-one-meeting.sqlite` to the root directory of this repository and rename it to `oqcd.sqlite`
+1. Copy DB file `tests/2-one-meeting.sqlite` to the root directory of this repository and rename it to `oqcd.sqlite`
 2. Checkout branch `add-review-step`
 3. Run `make`
 4. Start backend
@@ -66,14 +78,22 @@ Steps:
 8. Click on "Create"
 9. Click on "Waiting"
 10. Click on "Run"
-11. Select the checkbox in the row with user `zehra`
+11. Select the checkbox in the rows of the users `florence`, `mason`, `zehra`, `jamie`, and `shae`
 12. Click on "Mark as Attending"
 13. Click on "Conclude"
 
 Exptected interim result: A page appears where the status "Review" is displayed. A table on this
-page contains the columns "Previous Status" and "New Status". There is no difference between both
-columns for any of the users. Only for user `zehra` there is a change because the previous
-status is "Non-Voting Member" and the new status is "Voting-Member".
+page contains the columns "Previous Status" and "New Status". The new status should be like listed in the following table:
+
+| Login    | New Status             | Up-/Downgrade |
+| -------- | ---------------------- | ------------- |
+| florence | `Voting`               | -             |
+| jamie    | `Voting`               | -             |
+| mason    | `Permanent-non-voting` | -             |
+| konrad   | `Non-voting`           | -             |
+| zehra    | `Voting`               | Upgrade       |
+| darian   | `Non-Voting`           | Downgrade     |
+| shae     | `Non-Voting`           | -             |
 
 Next steps:
 
@@ -83,8 +103,8 @@ Next steps:
 17. Click on "Confirm"
 
 Exptected interim result: The meeting overview appears. In the lower area is a section called
-"Member status changes". Two entries are listed there - one for `zehra` and one for `konrad` -
-which tell that these users have the new status "Voting Member".
+"Member status changes". Three entries are listed there - two that tell that the new status of `zehra` and `konrad` is "Voting Member" and one containing the status "Non-Voting Member" of
+`darian`.
 
 Next steps:
 
@@ -94,7 +114,7 @@ Next steps:
 Exptected interim result: A new page appears and it also contains a table in the lower area where
 "Member status changes" are listed. There are entries for the two previous meetings. Below the
 date of the first meeting a hint "No changes" is located and below the date of the latest meeting
-the status changes of `zehra` and `konrad` are shown.
+the status changes mentioned right after step 17 are shown.
 
 Next steps:
 
