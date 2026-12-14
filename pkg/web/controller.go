@@ -172,11 +172,11 @@ func (c *Controller) Bind() http.Handler {
 		{"/meeting_status_store", mw.CommitteeRoles(c.meetingStatusStore, models.ChairRole, models.SecretaryRole, models.StaffRole)},
 		{"/meeting_attend_store", mw.CommitteeRoles(c.meetingAttendStore, models.ChairRole, models.SecretaryRole, models.StaffRole)},
 		{"/meetings_export", mw.CommitteeRoles(c.meetingsExport, models.ChairRole, models.SecretaryRole, models.StaffRole)},
+		{"/member_status_edit", mw.CommitteeRoles(c.memberStatusEdit, models.ChairRole, models.SecretaryRole, models.StaffRole)},
+		{"/member_status_store", mw.CommitteeRoles(c.memberStatusStore, models.ChairRole, models.SecretaryRole, models.StaffRole)},
 		// Member
 		{"/member", mw.Roles(c.member, models.MemberRole)},
 		{"/member_attend", mw.CommitteeRoles(c.memberAttend, models.MemberRole)},
-		{"/member_status_edit", mw.CommitteeRoles(c.memberStatusEdit, models.ChairRole, models.MemberRole, models.SecretaryRole, models.StaffRole)},
-		{"/member_status_store", mw.CommitteeRoles(c.memberStatusStore, models.ChairRole, models.MemberRole, models.SecretaryRole, models.StaffRole)},
 		{"/absent_overview", mw.Roles(c.absentOverview, models.ChairRole, models.MemberRole, models.SecretaryRole, models.StaffRole)},
 	} {
 		router.HandleFunc(route.pattern, route.handler)
