@@ -68,7 +68,9 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
   {{ $filter := CommitteeIDFilter .ID }}
   {{ if $meetings.Contains $filter }}
   <a href="/meetings_overview?SESSIONID={{ $sessionID }}&committee={{ $committeeID }}">Meetings overview</a><br>
-  <a href="/absent_overview?SESSIONID={{ $sessionID }}&committee={{ $committeeID }}">Absent overview</a><br>
+  {{ if $user.IsMember .Name }}
+    <a href="/absent_overview?SESSIONID={{ $sessionID }}&committee={{ $committeeID }}">Absent overview</a><br>
+  {{ end }}  
   <table>
   <thead>
     <tr>
