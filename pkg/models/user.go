@@ -192,7 +192,8 @@ func (u *User) CommitteeByID(id int64) *Committee {
 
 // IsMember returns true if user is member of a committee with a given name.
 func (u *User) IsMember(committeeName string) bool {
-	return u.FindMembership(committeeName) != nil
+	ms := u.FindMembership(committeeName)
+	return ms != nil && ms.Status != NoMember
 }
 
 // MembershipByName matches a membership by the committee name.

@@ -221,6 +221,10 @@ func (c *Controller) absentOverview(w http.ResponseWriter, r *http.Request) {
 	if !check(w, r, err) {
 		return
 	}
+	if !user.IsMember(committee.Name) {
+		http.Error(w, http.StatusText(http.StatusUnauthorized), http.StatusUnauthorized)
+		return
+	}
 	members, err := models.LoadCommitteeUsers(ctx, c.db, committeeID, nil)
 	if !check(w, r, err) {
 		return
