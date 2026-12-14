@@ -52,6 +52,8 @@ Result: The users should have the following statuses and roles:
 
 ### 2. Status changes
 
+#### 2.1 Automatic calculation of status changes and transparency
+
 Among other things this test case tests the automatic calculation of status changes made by the backend.
 
 The DB file for this test case contains these users:
