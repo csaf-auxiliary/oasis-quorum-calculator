@@ -112,38 +112,6 @@ func (c *Controller) committeeMemberOverview(w http.ResponseWriter, r *http.Requ
 	check(w, r, c.htmxTmpls.ExecuteTemplate(w, "committee_member_overview.tmpl", data))
 }
 
-func (c *Controller) absentOverview(w http.ResponseWriter, r *http.Request) {
-	var (
-		committeeID, err = misc.Atoi64(r.FormValue("committee"))
-		ctx              = r.Context()
-	)
-	if !checkParam(w, err) {
-		return
-	}
-	user := auth.UserFromContext(ctx)
-	memberAbsent, err := models.LoadAbsent(ctx, c.db, committeeID)
-	if !check(w, r, err) {
-		return
-	}
-	committee, err := models.LoadCommittee(ctx, c.db, committeeID)
-	if !check(w, r, err) {
-		return
-	}
-	members, err := models.LoadCommitteeUsers(ctx, c.db, committeeID, nil)
-	if !check(w, r, err) {
-		return
-	}
-
-	data := templateData{
-		"Session":      auth.SessionFromContext(ctx),
-		"User":         user,
-		"Committee":    committee,
-		"Members":      members,
-		"MemberAbsent": memberAbsent,
-	}
-	check(w, r, c.tmpls.ExecuteTemplate(w, "absent_overview.tmpl", data))
-}
-
 func (c *Controller) absentStore(w http.ResponseWriter, r *http.Request) {
 	committeeID, err := misc.Atoi64(r.FormValue("committee"))
 	if !checkParam(w, err) {
