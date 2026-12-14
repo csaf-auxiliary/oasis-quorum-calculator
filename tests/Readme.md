@@ -73,14 +73,12 @@ Steps:
 3. Run `make`
 4. Start backend
 5. Sign in as `florence`
-6. Navigate to `/chair` and click on "Create meeting"
-7. Enter any valid value in the input `Duration`
-8. Click on "Create"
-9. Click on "Waiting"
-10. Click on "Run"
-11. Select the checkbox in the rows of the users `florence`, `mason`, `zehra`, `jamie`, and `shae`
-12. Click on "Mark as Attending"
-13. Click on "Conclude"
+6. Click on "chair" in the header
+7. Click on "Waiting"
+8. Click on "Run"
+9. Select the checkbox in the rows of the users `florence`, `mason`, `zehra`, `jamie`, and `shae`
+10. Click on "Mark as Attending"
+11. Click on "Conclude"
 
 Exptected interim result: A page appears where the status "Review" is displayed. A table on this
 page contains the columns "Previous Status" and "New Status". The new status should be like listed in the following table:
@@ -97,10 +95,10 @@ page contains the columns "Previous Status" and "New Status". The new status sho
 
 Next steps:
 
-14. Click on "Edit" in the row with user `konrad`
-15. Select the option "Voting Member" for user `konrad`
-16. Click on "Apply"
-17. Click on "Confirm"
+12. Click on "Edit" in the row with user `konrad`
+13. Select the option "Voting Member" for user `konrad`
+14. Click on "Apply"
+15. Click on "Confirm"
 
 Exptected interim result: The meeting overview appears. In the lower area is a section called
 "Member status changes". Three entries are listed there - two that tell that the new status of `zehra` and `konrad` is "Voting Member" and one containing the status "Non-Voting Member" of
@@ -108,17 +106,17 @@ Exptected interim result: The meeting overview appears. In the lower area is a s
 
 Next steps:
 
-18. Click on "chair" in the header
-19. Click on "Meetings overview"
+16. Click on "chair" in the header
+17. Click on "Meetings overview"
 
 Exptected interim result: A new page appears and it also contains a table in the lower area where
 "Member status changes" are listed. There are entries for the two previous meetings. Below the
 date of the first meeting a hint "No changes" is located and below the date of the latest meeting
-the status changes mentioned right after step 17 are shown.
+the status changes are shown that were also displayed after confirming the review.
 
 Next steps:
 
-20. Click on "zehra" in the table at the top of this page
+18. Click on "zehra" in the table at the top of this page
 
 Exptected result: A new page appears with a "Member status history". In a table there are
 two status changes. One to "Non-Voting-Member" without a value for "Changed By" (because the appropriate DB column
@@ -128,18 +126,18 @@ which led to the status change.
 
 Next steps:
 
-21. Click on "chair" in the header
-22. Click on "Members overview"
-23. Click on "Edit" in the row with the nickname `mason`
-24. Set the status to "Non-Voting Member"
-25. Click on "Apply"
+19. Click on "chair" in the header
+20. Click on "Members overview"
+21. Click on "Edit" in the row with the nickname `mason`
+22. Set the status to "Non-Voting Member"
+23. Click on "Apply"
 
 Exptected interim result: The select element disappeared and the status "Non-Voting Member" is
 displayed as normal text in the table row.
 
 Next steps:
 
-26. Click on the nickname `mason`
+24. Click on the nickname `mason`
 
 Expected result: A table with two entries is shown. The latest entry contains the newest status
 "Non-Voting Member".
