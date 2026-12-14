@@ -13,8 +13,10 @@ Software-Engineering: 2026 Intevation GmbH <https://intevation.de>
 {{- $attendees      := .Attendees }}
 {{- $prevStatus     := .PrevStatus }}
 {{- $newStatus      := .NewStatus }}
+{{- $committee      := .Committee }}
 {{- $committeeID    := .Committee.ID }}
 {{- $committeeName  := .Committee.Name }}
+{{- $user           := .User}}
 {{- $membership     := .User.MembershipByID ($committeeID)}}
 {{- $chair          := $membership.HasRole (Role "chair") }}
 {{- $secretary      := $membership.HasRole (Role "secretary") }}
@@ -82,7 +84,7 @@ Software-Engineering: 2026 Intevation GmbH <https://intevation.de>
       {{ end }}
     </td>
     <td id="editable-status-{{ .Nickname }}">
-      {{ template "member_status_display" Args "CommitteeID" $committeeID "MeetingID" $meetingID "Status" (index $newStatus .Nickname) "Nickname" .Nickname }}
+      {{ template "member_status_display" Args "Committee" $committee "MeetingID" $meetingID "Status" (index $newStatus .Nickname) "Nickname" .Nickname "User" $user }}
     </td>
   </tr>
 {{ end }}

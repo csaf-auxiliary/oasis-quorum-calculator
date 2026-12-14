@@ -9,13 +9,18 @@ Software-Engineering: 2026 Intevation GmbH <https://intevation.de>
 */ -}}
 
 {{- define "member_status_display" -}}
-{{- $committeeID        := .CommitteeID }}
+{{- $committee          := .Committee }}
 {{- $meetingID          := .MeetingID }}
 {{- $nickname           := .Nickname }}
 {{- $status             := .Status }}
 {{- $statusVoting       := MemberStatus "voting" }}
 {{- $statusMember       := MemberStatus "member" }}
 {{- $statusNoneVoting   := MemberStatus "nonevoting" }}
+{{- $user               := .User }}
+{{- $membership         := .User.MembershipByID ($committee.ID)}}
+{{- $chair              := $membership.HasRole (Role "chair") }}
+{{- $secretary          := $membership.HasRole (Role "secretary") }}
+{{- $staff              := $membership.HasRole (Role "staff") }}
 
 <div class="editable-member-status">
     <span>
@@ -24,12 +29,14 @@ Software-Engineering: 2026 Intevation GmbH <https://intevation.de>
         {{ else if eq $status $statusNoneVoting}}Persistent<br>Non-Voting<br>Member
         {{ end }}
     </span>
-    <button
-        hx-get="/member_status_edit?status={{ $status }}&committee={{ $committeeID }}{{if not (eq $meetingID -1) }}&meeting={{ $meetingID }}{{ end }}&nickname={{ $nickname }}"
-        hx-target="#editable-status-{{ .Nickname }}"
-    >
-    Edit
-    </button>
+        {{ if and (or $chair $secretary $staff) ($user.IsMember $committee.Name) }}
+            <button
+                hx-get="/member_status_edit?status={{ $status }}&committee={{ $committee.ID }}{{if not (eq $meetingID -1) }}&meeting={{ $meetingID }}{{ end }}&nickname={{ $nickname }}"
+                hx-target="#editable-status-{{ .Nickname }}"
+            >
+            Edit
+            </button>
+        {{ end }}
 </div>
 {{- end -}}
 

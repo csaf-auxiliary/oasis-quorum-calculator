@@ -119,6 +119,10 @@ func (c *Controller) memberStatusStore(w http.ResponseWriter, r *http.Request) {
 		status            = r.FormValue("status")
 		ctx               = r.Context()
 	)
+	committee, err := models.LoadCommittee(ctx, c.db, committeeID)
+	if !check(w, r, err) {
+		return
+	}
 	user := auth.UserFromContext(ctx)
 	if !checkParam(w, err1) {
 		return
@@ -196,10 +200,11 @@ func (c *Controller) memberStatusStore(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data := templateData{
-		"CommitteeID": committeeID,
-		"MeetingID":   meetingID,
-		"Nickname":    nickname,
-		"Status":      membershipStatus,
+		"Committee": committee,
+		"MeetingID": meetingID,
+		"Nickname":  nickname,
+		"Status":    membershipStatus,
+		"User":      user,
 	}
 	check(w, r, c.htmxTmpls.ExecuteTemplate(w, "member_status_display.tmpl", data))
 }

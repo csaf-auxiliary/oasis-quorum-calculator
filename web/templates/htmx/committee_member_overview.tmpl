@@ -12,6 +12,7 @@ Software-Engineering: 2026 Intevation GmbH <https://intevation.de>
 {{- $sessionID           := .Session.ID }}
 {{- $committeeMembers    := .Members }}
 {{- $committee           := .Committee }}
+{{- $user                := .User }}
 <fieldset>
 <legend>Members of committee <strong>{{ $committee.Name }}</strong></legend>
 <table>
@@ -33,7 +34,7 @@ Software-Engineering: 2026 Intevation GmbH <https://intevation.de>
         <td>{{ .Firstname }}</td>
         <td>{{ .Lastname }}</td>
         <td id="editable-status-{{ .Nickname }}">
-            {{ template "member_status_display" Args "CommitteeID" $committee.ID "Status" $ms.Status "Nickname" .Nickname }}
+            {{ template "member_status_display" Args "Committee" $committee "Status" $ms.Status "Nickname" .Nickname "User" $user }}
         </td>
         </tr>
     {{ end }}
