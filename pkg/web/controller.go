@@ -156,7 +156,6 @@ func (c *Controller) Bind() http.Handler {
 		{"/committee_store", mw.Admin(c.committeeStore)},
 		// Chair and Secretary
 		{"/chair", mw.Roles(c.chair, models.ChairRole, models.SecretaryRole, models.StaffRole)},
-		{"/absent_overview", mw.Roles(c.absentOverview, models.ChairRole, models.SecretaryRole, models.StaffRole)},
 		{"/absent_store", mw.Roles(c.absentStore, models.ChairRole, models.SecretaryRole, models.StaffRole)},
 		{"/absent_create_store", mw.Roles(c.absentCreateStore, models.ChairRole, models.SecretaryRole, models.StaffRole)},
 		{"/committee_member_overview", mw.Roles(c.committeeMemberOverview, models.ChairRole, models.SecretaryRole, models.StaffRole)},
@@ -178,6 +177,7 @@ func (c *Controller) Bind() http.Handler {
 		{"/member_attend", mw.CommitteeRoles(c.memberAttend, models.MemberRole)},
 		{"/member_status_edit", mw.CommitteeRoles(c.memberStatusEdit, models.ChairRole, models.MemberRole, models.SecretaryRole, models.StaffRole)},
 		{"/member_status_store", mw.CommitteeRoles(c.memberStatusStore, models.ChairRole, models.MemberRole, models.SecretaryRole, models.StaffRole)},
+		{"/absent_overview", mw.Roles(c.absentOverview, models.ChairRole, models.MemberRole, models.SecretaryRole, models.StaffRole)},
 	} {
 		router.HandleFunc(route.pattern, route.handler)
 	}
