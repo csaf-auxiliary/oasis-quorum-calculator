@@ -236,7 +236,7 @@ func (c *Controller) userCommitteesStore(w http.ResponseWriter, r *http.Request)
 			if ms == nil {
 				ms = &models.Membership{
 					Committee: &models.Committee{ID: committee.ID},
-					Status:    models.Member,
+					Status:    models.NoMember,
 				}
 				memberships[committee.ID] = ms
 			}
@@ -255,9 +255,13 @@ func (c *Controller) userCommitteesStore(w http.ResponseWriter, r *http.Request)
 					ms.Roles = append(ms.Roles, models.MemberRole)
 				}
 			} else {
+				var roles []models.Role
+				if status != models.NoMember {
+					roles = append(roles, models.MemberRole)
+				}
 				ms = &models.Membership{
 					Committee: &models.Committee{ID: committee.ID},
-					Roles:     []models.Role{models.MemberRole},
+					Roles:     roles,
 					Status:    status,
 				}
 				memberships[committee.ID] = ms

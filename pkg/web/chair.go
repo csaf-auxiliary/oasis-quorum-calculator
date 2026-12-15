@@ -27,7 +27,10 @@ import (
 func (c *Controller) chair(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	user := auth.UserFromContext(ctx)
-	committees := misc.Map(user.Committees(), (*models.Committee).GetID)
+	committees, err := models.LoadCommittees(ctx, c.db)
+	if !check(w, r, err) {
+		return
+	}
 	meetings, err := models.LoadMeetings(
 		ctx, c.db,
 		misc.Map(user.Committees(), (*models.Committee).GetID))
@@ -35,12 +38,25 @@ func (c *Controller) chair(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	committeesMembers := make(map[int64][]*models.User)
-	for co := range committees {
-		users, err := models.LoadCommitteeUsers(ctx, c.db, co, nil)
+	for _, co := range committees {
+		users, err := models.LoadCommitteeUsers(ctx, c.db, co.ID, nil)
 		if !check(w, r, err) {
 			return
 		}
-		committeesMembers[co] = users
+		committeesMembers[co.ID] = users
+	}
+	var otherCommittees []models.Committee
+	for _, committee := range committees {
+		found := false
+		for userCommittee := range user.Committees() {
+			if userCommittee.ID == committee.ID {
+				found = true
+				continue
+			}
+		}
+		if found == false {
+			otherCommittees = append(otherCommittees, *committee)
+		}
 	}
 
 	data := templateData{
@@ -48,6 +64,7 @@ func (c *Controller) chair(w http.ResponseWriter, r *http.Request) {
 		"User":              user,
 		"Meetings":          meetings,
 		"CommitteesMembers": committeesMembers,
+		"OtherCommittees":   otherCommittees,
 	}
 	check(w, r, c.tmpls.ExecuteTemplate(w, "chair.tmpl", data))
 }

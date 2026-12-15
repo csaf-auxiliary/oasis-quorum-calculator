@@ -15,6 +15,7 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
 {{- $secretary           := Role "secretary" }}
 {{- $staff               := Role "staff" }}
 {{- $user                := .User }}
+{{- $otherCommittees     := .OtherCommittees }}
 {{- $meetingOnHold       := MeetingStatus "onhold" }}
 {{- $meetingRunning      := MeetingStatus "running" }}
 {{- $meetingConcluded    := MeetingStatus "concluded" }}
@@ -76,5 +77,16 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
   </form>
   {{ end }}
 </fieldset>
+{{ end }}
+
+{{ if $otherCommittees }}
+  <h5>Other committees</h5>
+  {{ range $otherCommittees }}
+  {{- $committeeID := .ID }}
+  <fieldset>
+    <legend>Committee: <strong>{{ .Name }}</strong></legend>
+    <a href="/committee_member_overview?&committee={{ $committeeID }}">Members overview</a><br> 
+  </fieldset>
+  {{ end }}
 {{ end }}
 {{ template "footer" }}

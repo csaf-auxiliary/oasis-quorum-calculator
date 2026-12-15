@@ -33,11 +33,29 @@ func (c *Controller) member(w http.ResponseWriter, r *http.Request) {
 	if !check(w, r, err) {
 		return
 	}
+	committees, err := models.LoadCommittees(ctx, c.db)
+	if !check(w, r, err) {
+		return
+	}
+	var otherCommittees []models.Committee
+	for _, committee := range committees {
+		found := false
+		for userCommittee := range user.Committees() {
+			if userCommittee.ID == committee.ID {
+				found = true
+				continue
+			}
+		}
+		if found == false {
+			otherCommittees = append(otherCommittees, *committee)
+		}
+	}
 	data := templateData{
-		"Session":  auth.SessionFromContext(ctx),
-		"User":     user,
-		"Meetings": meetings,
-		"Attended": attended,
+		"Session":         auth.SessionFromContext(ctx),
+		"User":            user,
+		"Meetings":        meetings,
+		"Attended":        attended,
+		"OtherCommittees": otherCommittees,
 	}
 	check(w, r, c.tmpls.ExecuteTemplate(w, "member.tmpl", data))
 }
