@@ -31,8 +31,8 @@ Software-Engineering: 2026 Intevation GmbH <https://intevation.de>
         <td>
             <a href="/committee_member_details?SESSIONID={{ $sessionID }}&committee={{ $committee.ID }}&nickname={{ .Nickname }}">{{ .Nickname }}</a>
         </td>
-        <td>{{ .Firstname }}</td>
-        <td>{{ .Lastname }}</td>
+        <td>{{ if ne .Firstname nil }}{{ .Firstname }}{{ end }}</td>
+        <td>{{ if ne .Lastname nil }}{{ .Lastname }}{{ end }}</td>
         <td id="editable-status-{{ .Nickname }}">
             {{ template "member_status_display" Args "Committee" $committee "Status" $ms.Status "Nickname" .Nickname "User" $user }}
         </td>
