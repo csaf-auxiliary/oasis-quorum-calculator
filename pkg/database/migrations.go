@@ -139,7 +139,7 @@ func (db *Database) applyMigrations(ctx context.Context, cfg *config.Database, m
 	return nil
 }
 
-// createDatabase write a new database
+// createDatabase writes a new database and sets it up
 // by executing the first migration, e.g. `000-setup.sql`.
 func createDatabase(ctx context.Context, cfg *config.Database, db *sqlx.DB, migs []migration) error {
 	slog.InfoContext(ctx, "Creating database", "url", cfg.DatabaseURL)
