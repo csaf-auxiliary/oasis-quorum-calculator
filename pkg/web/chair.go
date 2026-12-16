@@ -579,8 +579,9 @@ func (c *Controller) meetingStatusError(
 	newStatus := map[string]models.MemberStatus{}
 
 	type StatusChange struct {
-		Nickname string
-		Status   models.MemberStatus
+		Nickname      string
+		Status        models.MemberStatus
+		DecisionMaker string
 	}
 	statusChanges := make([]StatusChange, 0, numMembers)
 	for _, member := range historicalUsers {
@@ -598,8 +599,9 @@ func (c *Controller) meetingStatusError(
 		for _, entry := range history {
 			if entry.DecisionReason != nil && *entry.DecisionReason == meetingID {
 				change := StatusChange{
-					Nickname: nickname,
-					Status:   entry.Status,
+					Nickname:      nickname,
+					Status:        entry.Status,
+					DecisionMaker: *entry.DecisionMaker,
 				}
 				statusChanges = append(statusChanges, change)
 			}

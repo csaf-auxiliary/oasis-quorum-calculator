@@ -229,6 +229,7 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
           <tr>
             <th>Login</th>
             <th>New Status</th>
+            <th>Changed By</th>
           </tr>
         </thead>
         <tbody>
@@ -236,6 +237,7 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
             <tr>
               <td>{{ .Nickname }}</td>
               <td>{{ .Status.Label }}</td>
+              <td>{{ if ne .DecisionMaker nil }}{{ .DecisionMaker }}{{ end }}</td>
             </tr>
           {{ end }}
         </tbody>
