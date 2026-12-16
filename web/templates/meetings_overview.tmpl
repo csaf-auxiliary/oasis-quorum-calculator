@@ -125,26 +125,32 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
                   <a href="/meeting_status?SESSIONID={{ $sessionID}}&committee={{ $committeeID }}&meeting={{ $meetingID }}"><time datetime="{{ .Meeting.StartTime.UTC.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Meeting.StartTime.UTC.Format "2006-01-02 15:04 MST" }}</time></a>
                 </td>
               <tr>
-              {{- $entryLength := len ($histories.GetEntriesWithMeetingID $users $meetingID) }}
-              {{ if gt $entryLength 0 }}
-                {{ range $users }}
-                  {{- $nickname := .Nickname }}
-                  {{- $history := index $histories $nickname }}
-                    {{ range $history }}
-                      {{- $status := .Status }}
-                      {{ if eq $meetingID .GetDecisionReason }}
-                        <tr>
-                          <td>{{ $nickname }}</td>
-                          <td>{{ $status.Label }}</td>
-                          <td>{{ if ne .DecisionMaker nil }}{{ .DecisionMaker }}{{ end }}</td>
-                        </tr>
-                      {{ end }}
-                    {{ end }}
-                {{ end }}
-              {{ else }}
+              {{ if eq .Meeting.Status (MeetingStatus "review") }}
                 <td colspan="100%">
-                  <i>No changes</i>
+                  <i>In review</i>
                 </td>
+              {{ else }}
+                {{- $entryLength := len ($histories.GetEntriesWithMeetingID $users $meetingID) }}
+                {{ if gt $entryLength 0 }}
+                  {{ range $users }}
+                    {{- $nickname := .Nickname }}
+                    {{- $history := index $histories $nickname }}
+                      {{ range $history }}
+                        {{- $status := .Status }}
+                        {{ if eq $meetingID .GetDecisionReason }}
+                          <tr>
+                            <td>{{ $nickname }}</td>
+                            <td>{{ $status.Label }}</td>
+                            <td>{{ if ne .DecisionMaker nil }}{{ .DecisionMaker }}{{ end }}</td>
+                          </tr>
+                        {{ end }}
+                      {{ end }}
+                  {{ end }}
+                {{ else }}
+                  <td colspan="100%">
+                    <i>No changes</i>
+                  </td>
+                {{ end }}
               {{ end }}
             {{ end }}
           {{ end }}
