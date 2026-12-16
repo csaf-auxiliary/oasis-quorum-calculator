@@ -80,7 +80,7 @@ Steps:
 8. Click on "Run"
 9. Select the checkbox in the rows of the users `florence`, `mason`, `zehra`, `jamie`, and `shae`
 10. Click on "Mark as Attending"
-11. Click on "Conclude"
+11. Click on "End"
 
 Exptected interim result: A page appears where the status "Review" is displayed. A table on this
 page contains the columns "Previous Status" and "New Status". The new status should be like listed in the following table:
@@ -263,7 +263,7 @@ still in review. There is also a link to this meeting.
 
 Next steps:
 
-12. Click on "Conclude"
+12. Click on "End"
 
 Expected interim result: The message should not be visible anymore.
 
@@ -279,7 +279,7 @@ still in review. There are also links to this meetings.
 
 Next steps:
 
-17. Click on "Conclude"
+17. Click on "End"
 18. Click on "Confirm"
 
 Expected result: The message should not be visible.
