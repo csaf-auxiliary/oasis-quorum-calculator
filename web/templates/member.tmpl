@@ -67,7 +67,6 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
 <fieldset>
   <legend>Committee: <strong>{{ .Name }}</strong></legend>
   {{ $filter := CommitteeIDFilter .ID }}
-  {{ if $meetings.Contains $filter }}
   <a href="/meetings_overview?SESSIONID={{ $sessionID }}&committee={{ $committeeID }}">Meetings overview</a><br>
   <a href="/committee_member_overview?&committee={{ $committeeID }}">Members overview</a><br> 
   {{ if $user.IsMember .Name }}
@@ -108,7 +107,6 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
   {{ end }}
   </tbody>
   </table>
-  {{ end }}
 </fieldset>
 {{ end }}
 
