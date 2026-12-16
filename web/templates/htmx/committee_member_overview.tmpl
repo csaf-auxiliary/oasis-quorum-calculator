@@ -13,12 +13,20 @@ Software-Engineering: 2026 Intevation GmbH <https://intevation.de>
 {{- $committeeMembers    := .Members }}
 {{- $committee           := .Committee }}
 {{- $user                := .User }}
+{{- $membership          := .User.MembershipByID ($committee.ID)}}
+{{- $chair               := $membership.HasRole (Role "chair") }}
+{{- $secretary           := $membership.HasRole (Role "secretary") }}
+{{- $staff               := $membership.HasRole (Role "staff") }}
+{{- $allowWrite          := or $chair $secretary $staff }}
+{{- $isMember            := $user.IsMember $committee.Name }}
 <fieldset>
 <legend>Members of committee <strong>{{ $committee.Name }}</strong></legend>
 <table>
     <thead>
     <tr>
-        <th>Login</th>
+        {{ if and $isMember $allowWrite }}
+            <th>Login</th>
+        {{ end }}
         <th>Firstname</th>
         <th>Lastname</th>
         <th>Status</th>
@@ -28,11 +36,21 @@ Software-Engineering: 2026 Intevation GmbH <https://intevation.de>
     {{ range $committeeMembers }}
         {{- $ms := .MembershipByID $committee.ID }}
         <tr>
-        <td>
-            <a href="/committee_member_details?SESSIONID={{ $sessionID }}&committee={{ $committee.ID }}&nickname={{ .Nickname }}">{{ .Nickname }}</a>
-        </td>
+        {{ if and $isMember $allowWrite }}
+            <td>
+                <a href="/committee_member_details?SESSIONID={{ $sessionID }}&committee={{ $committee.ID }}&nickname={{ .Nickname }}">{{ .Nickname }}</a>
+            </td>
+        {{ end }}
         <td>{{ if ne .Firstname nil }}{{ .Firstname }}{{ end }}</td>
-        <td>{{ if ne .Lastname nil }}{{ .Lastname }}{{ end }}</td>
+        <td>
+            {{ if and $isMember (not $allowWrite) }}
+                <a href="/committee_member_details?SESSIONID={{ $sessionID }}&committee={{ $committee.ID }}&nickname={{ .Nickname }}">
+                    {{ if ne .Lastname nil }}{{ .Lastname }}{{ end }}
+                </a>
+            {{ else }}
+                {{ if ne .Lastname nil }}{{ .Lastname }}{{ end }}
+            {{ end }}            
+        </td>
         <td id="editable-status-{{ .Nickname }}">
             {{ template "member_status_display" Args "Committee" $committee "Status" $ms.Status "Nickname" .Nickname "User" $user }}
         </td>
