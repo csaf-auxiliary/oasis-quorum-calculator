@@ -195,14 +195,14 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
     {{ end }}
   </fieldset>
   {{ if or $chair $secretary $staff }}
-    {{ if or $running $alreadyRunning }}
+    {{ if $running }}
       <a
         class="button"
         href="/meeting_status_store?SESSIONID={{ $sessionID }}&meeting={{ $meetingID }}&committee={{ $committeeID }}&status=onhold"
       >
        Pause
       </a>
-    {{ else if $onhold }}
+    {{ else if and $onhold (not $alreadyRunning) }}
       <a
         class="button"
         href="/meeting_status_store?SESSIONID={{ $sessionID }}&meeting={{ $meetingID }}&committee={{ $committeeID }}&status=running"
@@ -210,7 +210,7 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
        Run
       </a>
     {{ end }}
-    {{ if or $running $alreadyRunning $onhold }}
+    {{ if or $running $onhold }}
       <a
         class="button"
         href="/meeting_status_store?SESSIONID={{ $sessionID }}&meeting={{ $meetingID }}&committee={{ $committeeID }}&status=review"
