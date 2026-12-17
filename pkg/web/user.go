@@ -23,14 +23,23 @@ import (
 
 func (c *Controller) users(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	users, err := models.LoadAllUsers(ctx, c.db, false)
+	users, err := models.LoadAllUsers(ctx, c.db, true)
 	if !check(w, r, err) {
 		return
 	}
+	var activeUsers, deactivatedUsers []*models.User
+	for _, user := range users {
+		if user.Active {
+			activeUsers = append(activeUsers, user)
+		} else {
+			deactivatedUsers = append(deactivatedUsers, user)
+		}
+	}
 	data := templateData{
-		"Users":   users,
-		"Session": auth.SessionFromContext(ctx),
-		"User":    auth.UserFromContext(ctx),
+		"Users":            activeUsers,
+		"DeactivatedUsers": deactivatedUsers,
+		"Session":          auth.SessionFromContext(ctx),
+		"User":             auth.UserFromContext(ctx),
 	}
 	check(w, r, c.tmpls.ExecuteTemplate(w, "users.tmpl", data))
 }

@@ -57,4 +57,26 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
 {{ end -}}
 </form>
 {{ end }}
+
+{{ if and .DeactivatedUsers (gt (len .DeactivatedUsers) 0) }}
+  <p>Deactivated users:</p>
+  <table>
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>First name</th>
+      <th>Last name</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{ range $index, $user := .DeactivatedUsers }}{{ with $user }}
+    <tr>
+      <td>{{ .Nickname }}</td>
+      <td>{{ if .Firstname }}{{ .Firstname }}{{ end }}</td>
+      <td>{{ if .Lastname }}{{ .Lastname }}{{ end }}</td>
+    </tr>
+    {{ end }}{{ end }}
+  </tbody>
+</table>
+{{ end }}
 {{ template "footer" }}
