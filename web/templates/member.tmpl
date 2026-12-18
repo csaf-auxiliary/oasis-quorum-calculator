@@ -8,7 +8,6 @@ SPDX-FileCopyrightText: 2025 German Federal Office for Information Security (BSI
 Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
 */ -}}
 {{ template "header" . }}
-{{- $sessionID := .Session.ID }}
 {{- $meetings  := .Meetings }}
 {{- $member    := Role "member" }}
 {{- $user      := .User }}
@@ -35,13 +34,13 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
         <tr>
            <td>
               {{ $att := index $attended .ID }}
-              <a href="/meeting_status?SESSIONID={{ $sessionID }}&meeting={{ .ID }}&committee={{ $committeeID }}"
+              <a href="/meeting_status?meeting={{ .ID }}&committee={{ $committeeID }}"
                  ><strong>{{ ($user.CommitteeByID $committeeID).Name }}</strong></a>
               {{- if eq .Status $meetingRunning }}
-                {{ if $att }}<a href="/member_attend?SESSIONID={{ $sessionID }}&meeting={{ .ID }}&committee={{ $committeeID }}&attend=false">
+                {{ if $att }}<a href="/member_attend?meeting={{ .ID }}&committee={{ $committeeID }}&attend=false">
                 <mark>Click&nbsp;to&nbsp;unregister&nbsp;my&nbsp;attendance!</mark></a>
                 {{- else -}}
-                <a href="/member_attend?SESSIONID={{ $sessionID }}&meeting={{ .ID }}&committee={{ $committeeID }}&attend=true">
+                <a href="/member_attend?meeting={{ .ID }}&committee={{ $committeeID }}&attend=true">
                 <mark>Click&nbsp;to&nbsp;record&nbsp;my&nbsp;attendance!</mark></a>
                 {{- end -}}
               {{- end }}
@@ -66,7 +65,7 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
   <legend>Committee: <strong>{{ .Name }}</strong></legend>
   {{ $filter := CommitteeIDFilter .ID }}
   {{ if $meetings.Contains $filter }}
-  <a href="/meetings_overview?SESSIONID={{ $sessionID }}&committee={{ $committeeID }}">Meetings overview</a><br>
+  <a href="/meetings_overview?committee={{ $committeeID }}">Meetings overview</a><br>
   <table>
   <thead>
     <tr>
@@ -81,14 +80,14 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
     <tr>
       <td>
         {{- $att := index $attended .ID }}
-        <a href="/meeting_status?SESSIONID={{ $sessionID }}&meeting={{ .ID }}&committee={{ $committeeID }}">
+        <a href="/meeting_status?meeting={{ .ID }}&committee={{ $committeeID }}">
           {{- if      eq .Status $meetingOnHold }}Waiting{{ if $att }} (Attending){{ end }}
           {{- else if eq .Status $meetingRunning }}<strong>Running</strong>
           {{- else }}Concluded{{ if $att }} (Attended){{ end }}{{ end -}}
         </a>
         {{- if eq .Status $meetingRunning }}
-          {{ if $att }}<a href="/member_attend?SESSIONID={{ $sessionID }}&meeting={{ .ID }}&committee={{ $committeeID }}&attend=false"><mark>Click&nbsp;to&nbsp;unregister&nbsp;my&nbsp;attendance!</mark></a>
-          {{- else }}<a href="/member_attend?SESSIONID={{ $sessionID }}&meeting={{ .ID }}&committee={{ $committeeID }}&attend=true"><mark>Click&nbsp;to&nbsp;record&nbsp;my&nbsp;attendance!</mark></a>{{ end -}}
+          {{ if $att }}<a href="/member_attend?meeting={{ .ID }}&committee={{ $committeeID }}&attend=false"><mark>Click&nbsp;to&nbsp;unregister&nbsp;my&nbsp;attendance!</mark></a>
+          {{- else }}<a href="/member_attend?meeting={{ .ID }}&committee={{ $committeeID }}&attend=true"><mark>Click&nbsp;to&nbsp;record&nbsp;my&nbsp;attendance!</mark></a>{{ end -}}
         {{- end }}
       </td>
       <td>

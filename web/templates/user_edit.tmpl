@@ -27,7 +27,6 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
     <br>
     <input type="hidden" name="nickname" value="{{ .Nickname }}">
     {{ end }}
-    <input type="hidden" name="SESSIONID" value="{{ .Session.ID }}">
     <input type="submit" value="Save">
     <input type="reset" value="Reset">
   </form>
@@ -39,7 +38,6 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
   <form action="/user_committees_store" method="post" accept-charset="UTF-8">
   {{ template "user_committees" Args "Committees" .Committees "User" .NewUser }}
     <input type="hidden" name="nickname" value="{{ .NewUser.Nickname }}">
-    <input type="hidden" name="SESSIONID" value="{{ .Session.ID }}">
     <input type="submit" value="Save">
     <input type="reset" value="Reset">
   </form>

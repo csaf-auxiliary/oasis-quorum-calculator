@@ -8,11 +8,10 @@ SPDX-FileCopyrightText: 2025 German Federal Office for Information Security (BSI
 Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
 */ -}}
 {{ template "header" . }}
-{{ $sessionID := .Session.ID }}
-<a href="/committee_create?SESSIONID={{ $sessionID }}">Create new committee</a>
+<a href="/committee_create">Create new committee</a>
 <p>Committees:</p>
 {{ if .Committees }}
-<form action="/committees_store?SESSIONID={{ $sessionID }}" method="post" accept-charset="UTF-8">
+<form action="/committees_store" method="post" accept-charset="UTF-8">
 <table>
   <thead>
     <tr>
@@ -25,7 +24,7 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
   {{ range .Committees }}
     <tr>
       <td><input type="checkbox" name="committees" id="check{{ .ID }}" value="{{ .ID }}"></td>
-      <td><a href="/committee_edit?SESSIONID={{ $sessionID }}&id={{ .ID }}">{{ .Name }}</a></td>
+      <td><a href="/committee_edit?id={{ .ID }}">{{ .Name }}</a></td>
       <td>{{ .Description | Shorten }}</td>
     </tr>
   {{ end }}

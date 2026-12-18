@@ -9,7 +9,6 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
 */ -}}
 {{ template "header" . }}
 {{ template "error" . }}
-{{- $sessionID      := .Session.ID }}
 {{- $meetingID      := .Meeting.ID }}
 {{- $gathering      := .Meeting.Gathering }}
 {{- $attendees      := .Attendees }}
@@ -28,16 +27,16 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
 {{- $userNickname   := .User.Nickname }}
 
 {{- if $running }}
-<p><a href="/meeting_status?SESSIONID={{ $sessionID }}&meeting={{ $meetingID }}&committee={{ $committeeID }}"
+<p><a href="/meeting_status?meeting={{ $meetingID }}&committee={{ $committeeID }}"
       >&#x27F3; Refresh to see who has attended recently.</a>
 </p>
 
 {{- if not (index $attendees $userNickname) }}
-<a href="/member_attend?SESSIONID={{ $sessionID }}&meeting={{ $meetingID }}&committee={{ $committeeID }}&attend=true&redirect=meeting_status">
+<a href="/member_attend?meeting={{ $meetingID }}&committee={{ $committeeID }}&attend=true&redirect=meeting_status">
   <mark>Click&nbsp;to&nbsp;record&nbsp;my&nbsp;attendance!</mark>
 </a>
 {{ else }}
-<a href="/member_attend?SESSIONID={{ $sessionID }}&meeting={{ $meetingID }}&committee={{ $committeeID }}&attend=false&redirect=meeting_status">
+<a href="/member_attend?meeting={{ $meetingID }}&committee={{ $committeeID }}&attend=false&redirect=meeting_status">
   <mark>Click&nbsp;to&nbsp;unregister&nbsp;my&nbsp;attendance!</mark>
 </a>
 {{ end }}
@@ -65,12 +64,12 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
 {{ if or $chair $secretary $staff }}
 {{ if $concluded }}Concluded{{ else }}
 {{- if $onhold }}[Waiting]
-{{- else }}[<a href="/meeting_status_store?SESSIONID={{ $sessionID }}&meeting={{ $meetingID }}&committee={{ $committeeID }}&status=onhold">Pause</a>]
+{{- else }}[<a href="/meeting_status_store?meeting={{ $meetingID }}&committee={{ $committeeID }}&status=onhold">Pause</a>]
 {{- end }}
 {{ if or $running $alreadyRunning }}[Running]
-{{- else }}[<a href="/meeting_status_store?SESSIONID={{ $sessionID }}&meeting={{ $meetingID }}&committee={{ $committeeID }}&status=running">Run</a>]
+{{- else }}[<a href="/meeting_status_store?meeting={{ $meetingID }}&committee={{ $committeeID }}&status=running">Run</a>]
 {{- end }}
-[<a href="/meeting_status_store?SESSIONID={{ $sessionID }}&meeting={{ $meetingID }}&committee={{ $committeeID }}&status=concluded">Conclude</a>]
+[<a href="/meeting_status_store?meeting={{ $meetingID }}&committee={{ $committeeID }}&status=concluded">Conclude</a>]
 {{ end }}
 {{ else }}
 {{ if $concluded }}Concluded
@@ -147,7 +146,6 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
 </tbody>
 </table>
 {{ if $allowWrite }}
-<input type="hidden" name="SESSIONID" value="{{ $sessionID }}">
 <input type="hidden" name="meeting" value="{{ $meetingID }}">
 <input type="hidden" name="committee" value="{{ $committeeID }}">
 <input type="hidden" name="rendered" value="{{ Now.UnixMicro }}">

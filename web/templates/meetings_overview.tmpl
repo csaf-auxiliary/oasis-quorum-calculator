@@ -8,7 +8,6 @@ SPDX-FileCopyrightText: 2025 German Federal Office for Information Security (BSI
 Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
 */ -}}
 {{ template "header" . }}
-{{- $sessionID   := .Session.ID }}
 {{- $committeeID := .Committee.ID }}
 {{- $membership     := .User.MembershipByID ($committeeID)}}
 {{- $chair          := $membership.HasRole (Role "chair") }}
@@ -32,7 +31,7 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
 {{- range $d := $data }}
 {{- $m := $d.Meeting }}
 <th>
-  <a href="/meeting_status?SESSIONID={{ $sessionID}}&committee={{ $committeeID }}&meeting={{ $m.ID }}"><time datetime="{{ $m.StartTime.UTC.Format "2006-01-02T15:04:05Z07:00" }}">{{ $m.StartTime.UTC.Format "2006-01-02 15:04 MST" }}</time></a>
+  <a href="/meeting_status?committee={{ $committeeID }}&meeting={{ $m.ID }}"><time datetime="{{ $m.StartTime.UTC.Format "2006-01-02T15:04:05Z07:00" }}">{{ $m.StartTime.UTC.Format "2006-01-02 15:04 MST" }}</time></a>
   <br>{{ if $m.Gathering }}Gathering{{ else }}Voting{{ end }}
   {{ if $m.Description }}<br>{{ $m.Description | Shorten }}{{ end }}
   <br>
@@ -94,6 +93,6 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
 
 {{ $exporter := or $chair $secretary $staff }}
 {{ if $exporter }}
-  <a href="/meetings_export?SESSIONID={{ $sessionID }}&committee={{ $committeeID }}">Export as CSV</a>
+  <a href="/meetings_export?committee={{ $committeeID }}">Export as CSV</a>
 {{ end }}
 {{ template "footer" }}

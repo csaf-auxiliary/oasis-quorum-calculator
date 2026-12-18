@@ -12,7 +12,6 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
 <article>
 <form action="/meeting_create_store" method="post" accept-charset="UTF-8">
   {{ template "meeting" .Meeting }}
-  <input type="hidden" name="SESSIONID" value="{{ .Session.ID }}">
   <input type="hidden" name="committee" value="{{ .Committee }}">
   <input type="submit" value="Create">
   <input type="reset" value="Reset">

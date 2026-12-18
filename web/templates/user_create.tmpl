@@ -36,7 +36,6 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
          {{ if .Lastname }}value="{{ .Lastname }}"{{ end }}><br>
   {{ end }}
   <p>The password will be generated randomly.</p>
-  <input type="hidden" name="SESSIONID" value="{{ .Session.ID }}">
   <input type="submit" value="Create">
   <input type="reset" value="Reset">
 </form>
