@@ -29,22 +29,22 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
       {{ if .User }}
         {{ $staff := .User.CountMemberships (Role "staff") }}
         {{ if or .User.IsAdmin $staff }}
-          <a href="/users?SESSIONID={{ .Session.ID }}">users <span class="emojiom">&#x1F465;</span></a>
+          <a href="/users">users <span class="emojiom">&#x1F465;</span></a>
         {{ end }}
         {{ if or .User.IsAdmin }}
-          <a href="/committees?SESSIONID={{ .Session.ID }}">committees <span class="emojiom">&#x1F3DB;</span></a>
+          <a href="/committees">committees <span class="emojiom">&#x1F3DB;</span></a>
         {{ end }}
         {{ $chair  := .User.CountMemberships (Role "chair") (Role "secretary") (Role "staff") }}
         {{ $member := .User.CountMemberships (Role "member") }}
         {{ if $chair }}
-          <a href="/chair?SESSIONID={{ .Session.ID }}">chair <span class="emojiom">&#x1F9FE;</span> ({{ $chair }})</a>
+          <a href="/chair">chair <span class="emojiom">&#x1F9FE;</span> ({{ $chair }})</a>
         {{ end }}
         {{ if $member }}
-          <a href="/member?SESSIONID={{ .Session.ID }}">member <span class="emojiom">&#x1F465;</span> ({{ $member }})</a>
+          <a href="/member">member <span class="emojiom">&#x1F465;</span> ({{ $member }})</a>
         {{ end }}
-        <a href="/user?SESSIONID={{ .Session.ID }}">me <span class="emojiom">&#x1F464;</span> (<strong>{{ .User.Nickname }}</strong>)</a>
+        <a href="/user">me <span class="emojiom">&#x1F464;</span> (<strong>{{ .User.Nickname }}</strong>)</a>
       {{ end }}
-      <a href="/logout?SESSIONID={{ .Session.ID }}">Logout <span class="emojiom">🚪</span></a>
+      <a href="/logout">Logout <span class="emojiom">🚪</span></a>
     </nav>
     {{ end }}
     <h4>OQC - OASIS Quorum Calculator</h4>

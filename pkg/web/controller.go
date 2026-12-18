@@ -13,7 +13,6 @@ import (
 	"fmt"
 	"html/template"
 	"net/http"
-	"net/url"
 	"path/filepath"
 	"slices"
 	"time"
@@ -110,7 +109,7 @@ func (c *Controller) home(w http.ResponseWriter, r *http.Request) {
 		redirectURI = "/member"
 	}
 
-	http.Redirect(w, r, redirectURI+"?SESSIONID="+url.QueryEscape(session.ID()), http.StatusFound)
+	http.Redirect(w, r, redirectURI, http.StatusFound)
 }
 
 // Bind return a http handler to be used in a web server.

@@ -11,7 +11,7 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
 {{ template "error" . }}
 <fieldset>
 <legend>Create new committee</legend>
-<form action="/committee_store?SESSIONID={{ .Session.ID }}" method="post" accept-charset="UTF-8">
+<form action="/committee_store" method="post" accept-charset="UTF-8">
   <label for="name">Name:</label>
   <input type="text"
          id="name"

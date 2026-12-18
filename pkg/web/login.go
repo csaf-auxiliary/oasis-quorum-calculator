@@ -10,7 +10,6 @@ package web
 
 import (
 	"net/http"
-	"net/url"
 	"time"
 
 	"github.com/csaf-auxiliary/oasis-quorum-calculator/pkg/auth"
@@ -71,7 +70,7 @@ func (c *Controller) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	http.Redirect(w, r, "/?SESSIONID="+url.QueryEscape(session.ID()), http.StatusFound)
+	http.Redirect(w, r, "/", http.StatusFound)
 }
 
 func (c *Controller) logout(w http.ResponseWriter, r *http.Request) {

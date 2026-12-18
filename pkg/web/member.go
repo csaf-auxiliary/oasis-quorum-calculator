@@ -69,8 +69,7 @@ func (c *Controller) memberAttend(w http.ResponseWriter, r *http.Request) {
 
 	switch redirect {
 	case "meeting_status":
-		sessionID := r.FormValue("SESSIONID")
-		target := fmt.Sprintf("/meeting_status?SESSIONID=%s&meeting=%d&committee=%d", sessionID, meetingID, committeeID)
+		target := fmt.Sprintf("/meeting_status?meeting=%d&committee=%d", meetingID, committeeID)
 		http.Redirect(w, r, target, http.StatusSeeOther)
 	default:
 		c.member(w, r)

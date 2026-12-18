@@ -21,7 +21,6 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
   <textarea id="description"
     name="description">{{ if .Committee.Description }}{{ .Committee.Description }}{{ end }}</textarea><br>
   <input type="hidden" name="id" value="{{ .Committee.ID }}">
-  <input type="hidden" name="SESSIONID" value="{{ .Session.ID }}">
   <input type="submit" value="Save">
   <input type="reset" value="Reset">
 </form>

@@ -8,15 +8,14 @@ SPDX-FileCopyrightText: 2025 German Federal Office for Information Security (BSI
 Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
 */ -}}
 {{ template "header" . }}
-{{ $sessionID := .Session.ID }}
 {{ $me := .Session.Nickname }}
 {{ $isAdmin := .User.IsAdmin }}
 {{ if $isAdmin }}
-<a href="/user_create?SESSIONID={{ $sessionID }}">Create new user</a>
+<a href="/user_create">Create new user</a>
 {{ end }}
 <p>Users:</p>
 {{ if .Users }}
-<form action="/users_store?SESSIONID={{ $sessionID }}" method="post" accept-charset="UTF-8">
+<form action="/users_store" method="post" accept-charset="UTF-8">
 <table>
   <thead>
     <tr>
@@ -39,7 +38,7 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
         {{- end -}}
       </td>
       {{ end -}}
-      <td><a href="/user_edit?SESSIONID={{ $sessionID }}&nickname={{ .Nickname }}">{{ .Nickname }}</a></td>
+      <td><a href="/user_edit?nickname={{ .Nickname }}">{{ .Nickname }}</a></td>
       <td>{{ if .Firstname }}{{ .Firstname }}{{ end }}</td>
       <td>{{ if .Lastname }}{{ .Lastname }}{{ end }}</td>
       <td>{{ if .IsAdmin }}&check;{{ else }}{{ end }}</td>

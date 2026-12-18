@@ -9,7 +9,6 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
 */ -}}
 {{ template "header" . }}
 {{ $password  := .Password }}
-{{ $sessionID := .Session.ID }}
 <fieldset>
   <legend>User</legend>
   <p>User successfully created.</p>
@@ -18,7 +17,7 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
     <tbody>
       <tr>
         <td>User name</td>
-        <td><a href="/user_edit?SESSIONID={{ $sessionID }}&nickname={{ .Nickname }}">{{ .Nickname }}</a></td>
+        <td><a href="/user_edit?nickname={{ .Nickname }}">{{ .Nickname }}</a></td>
       </tr>
       {{ if .Firstname }}
       <tr>
@@ -46,7 +45,6 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
   <form action="/user_committees_store" method="post" accept-charset="UTF-8">
   {{ template "user_committees" Args "Committees" .Committees "User" .NewUser }}
     <input type="hidden" name="nickname" value="{{ .NewUser.Nickname }}">
-    <input type="hidden" name="SESSIONID" value="{{ .Session.ID }}">
     <input type="submit" value="Save">
     <input type="reset" value="Reset">
   </form>

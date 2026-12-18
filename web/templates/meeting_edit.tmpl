@@ -17,7 +17,6 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
 {{ end }}
   {{ template "meeting" .Meeting }}
 {{ if not $concluded }}
-  <input type="hidden" name="SESSIONID" value="{{ .Session.ID }}">
   <input type="hidden" name="meeting" value="{{ .Meeting.ID }}">
   <input type="hidden" name="committee" value="{{ .Committee }}">
   <input type="submit" value="Update">
