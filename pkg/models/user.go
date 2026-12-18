@@ -49,7 +49,7 @@ const (
 	Voting
 	// NoneVoting is a persistent none voter.
 	NoneVoting
-	// NoMember represents that the person is not a member any more.
+	// NoMember represents that the person is not a member anymore.
 	NoMember
 )
 
@@ -150,6 +150,8 @@ func (ms MemberStatus) Label() string {
 		return "Voting Member"
 	case NoneVoting:
 		return "Persistent Non-Voting Member"
+	case NoMember:
+		return "not a member anymore"
 	default:
 		return fmt.Sprintf("unknown member status (%d)", ms)
 	}
@@ -164,6 +166,8 @@ func (ms MemberStatus) String() string {
 		return "voting"
 	case NoneVoting:
 		return "nonevoting"
+	case NoMember:
+		return "nomember"
 	default:
 		return fmt.Sprintf("unknown member status (%d)", ms)
 	}
