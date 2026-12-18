@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"iter"
+	"log/slog"
 	"maps"
 	"slices"
 	"strings"
@@ -507,9 +508,10 @@ func DeactivateUsersByNickname(
 			memberships[ms.Committee.ID] = ms
 			ms.Status = NoMember
 		}
+		slog.Info("trying to deactivate", "user", nickname)
 		UpdateMembershipsTx(ctx, tx, nickname, maps.Values(memberships), nil, &decisionMaker)
 		if _, err := tx.ExecContext(ctx, deactivateSQL, nickname); err != nil {
-			return fmt.Errorf("deleting users failed: %w", err)
+			return fmt.Errorf("deactivating users failed: %w", err)
 		}
 	}
 	return tx.Commit()
