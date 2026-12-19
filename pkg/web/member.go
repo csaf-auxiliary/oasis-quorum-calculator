@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"slices"
 	"strconv"
 	"time"
 
@@ -168,15 +169,18 @@ func (c *Controller) memberStatusStore(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		var allUserHistories models.UsersHistories
-		allUserHistories, err = models.LoadUsersHistoriesTx(ctx, tx, committeeID)
+		userHistory, err := models.LoadUserHistoryForMeetingTx(ctx, tx, nickname, meetingID)
 		if !check(w, r, err) {
 			return
 		}
-		userHistory := allUserHistories[nickname]
 		length := len(userHistory)
-		if length > 0 && userHistory[len(userHistory)-1].Pending {
-			since := userHistory[len(userHistory)-1].Since
+		target := &models.UserHistoryEntry{DecisionReason: &meetingID, AutoCalculated: false}
+		idx, found := slices.BinarySearchFunc(userHistory, target, func(a, b *models.UserHistoryEntry) int {
+			return a.Since.Compare(b.Since)
+		})
+		if length > 0 && found {
+			manuallyCreatedEntry := userHistory[idx]
+			since := manuallyCreatedEntry.Since
 			err = models.UpdateUserHistoryEntryTx(ctx, tx, membershipStatus, nickname, since, true)
 		} else {
 			var meeting *models.Meeting
@@ -192,6 +196,7 @@ func (c *Controller) memberStatusStore(w http.ResponseWriter, r *http.Request) {
 				membershipStatus,
 				updateTime,
 				nickname,
+				false,
 				&meetingID,
 				user.Nickname,
 			)

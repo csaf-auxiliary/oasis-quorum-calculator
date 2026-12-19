@@ -81,7 +81,7 @@ type HistoricalUser struct {
 type UserHistoryEntry struct {
 	Since          time.Time
 	Status         MemberStatus
-	Pending        bool
+	AutoCalculated bool
 	DecisionReason *int64
 	DecisionMaker  *string
 }
@@ -404,7 +404,7 @@ func loadUserTx(
 	// Collect member status in comittees.
 	if len(user.Memberships) > 0 {
 		memberStatusSQL := `SELECT status FROM member_history ` +
-			`WHERE nickname = ? AND committees_id = ? AND pending = false `
+			`WHERE nickname = ? AND committees_id = ? AND auto_calculated = false `
 		if before != nil {
 			memberStatusSQL += `AND unixepoch(since) < unixepoch(?) `
 		}
@@ -619,7 +619,7 @@ func UpdateMembershipsTx(
 			`WHERE nickname = ? AND committees_id = ? ` +
 			`ORDER BY unixepoch(since) DESC LIMIT 1`
 		insertStatusSQL = `INSERT INTO member_history ` +
-			`(nickname, committees_id, status, since, pending, decision_reason, decision_maker) ` +
+			`(nickname, committees_id, status, since, auto_calculated, decision_reason, decision_maker) ` +
 			`VALUES (?, ?, ?, ?, FALSE, ?, ?)`
 	)
 	var insertRoleStmt, queryStatusStmt, insertStatusStmt *sql.Stmt
@@ -842,7 +842,7 @@ func UpdateUserCommitteeStatusTx(
 	users iter.Seq2[string, MemberStatus],
 	committeeID int64,
 	since time.Time,
-	pending bool,
+	autoCalculated bool,
 	meetingID *int64,
 	decisionMaker *string,
 ) error {
@@ -851,7 +851,7 @@ func UpdateUserCommitteeStatusTx(
 			`WHERE nickname = ? AND committees_id = ? ` +
 			`ORDER by unixepoch(since) DESC LIMIT 1`
 		insertSQL = `INSERT INTO member_history ` +
-			`(nickname, committees_id, status, since, pending, decision_reason, decision_maker) ` +
+			`(nickname, committees_id, status, since, auto_calculated, decision_reason, decision_maker) ` +
 			`VALUES(?, ?, ?, ?, ?, ?, ?)`
 	)
 	qStmt, err := tx.PrepareContext(ctx, queryLastSQL)
@@ -877,7 +877,7 @@ func UpdateUserCommitteeStatusTx(
 			}
 		}
 		if _, err := iStmt.ExecContext(
-			ctx, nickname, committeeID, status, since, pending, meetingID, decisionMaker); err != nil {
+			ctx, nickname, committeeID, status, since, autoCalculated, meetingID, decisionMaker); err != nil {
 			return fmt.Errorf("inserting member status failed: %w", err)
 		}
 	}
@@ -911,7 +911,7 @@ func LoadUsersHistoriesTx(
 	tx *sql.Tx,
 	committeeID int64,
 ) (UsersHistories, error) {
-	var loadHistorySQL = `SELECT nickname, status, since, pending, decision_reason, decision_maker FROM member_history ` +
+	var loadHistorySQL = `SELECT nickname, status, since, auto_calculated, decision_reason, decision_maker FROM member_history ` +
 		`WHERE committees_id = ? ` +
 		`ORDER BY nickname, unixepoch(since)`
 	rows, err := tx.QueryContext(ctx, loadHistorySQL, committeeID)
@@ -927,7 +927,7 @@ func LoadUsersHistoriesTx(
 			&nickname,
 			&entry.Status,
 			&entry.Since,
-			&entry.Pending,
+			&entry.AutoCalculated,
 			&entry.DecisionReason,
 			&entry.DecisionMaker,
 		); err != nil {
@@ -941,6 +941,42 @@ func LoadUsersHistoriesTx(
 	return userHistories, nil
 }
 
+// LoadUserHistoryForMeetingTx loads the history of a single user in the meeting with the given meeting ID.
+func LoadUserHistoryForMeetingTx(
+	ctx context.Context,
+	tx *sql.Tx,
+	nickname string,
+	meetingID int64,
+) (UserHistory, error) {
+	var loadHistorySQL = `SELECT status, since, auto_calculated, decision_reason, decision_maker FROM member_history ` +
+		`WHERE nickname = ? ` +
+		`AND decision_reason = ? ` +
+		`ORDER BY unixepoch(since)`
+	rows, err := tx.QueryContext(ctx, loadHistorySQL, nickname, meetingID)
+	if err != nil {
+		return nil, fmt.Errorf("querying user history entries failed: %w", err)
+	}
+	defer rows.Close()
+	var userHistory UserHistory
+	for rows.Next() {
+		var entry UserHistoryEntry
+		if err := rows.Scan(
+			&entry.Status,
+			&entry.Since,
+			&entry.AutoCalculated,
+			&entry.DecisionReason,
+			&entry.DecisionMaker,
+		); err != nil {
+			return nil, fmt.Errorf("scanning user history entries failed: %w", err)
+		}
+		userHistory = append(userHistory, &entry)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("querying user history entries failed: %w", err)
+	}
+	return userHistory, nil
+}
+
 // UpdateUserHistoryEntryTx updates a single entry of the history of a user.
 func UpdateUserHistoryEntryTx(
 	ctx context.Context,
@@ -948,12 +984,12 @@ func UpdateUserHistoryEntryTx(
 	status MemberStatus,
 	nickname string,
 	since time.Time,
-	pending bool,
+	autoCalculated bool,
 ) error {
 	var updateHistoryEntrySQL = `UPDATE member_history ` +
-		`SET (status, pending) = (?, ?)` +
+		`SET (status, auto_calculated) = (?, ?)` +
 		`WHERE nickname = ? AND unixepoch(since) = unixepoch(?)`
-	if _, err := tx.ExecContext(ctx, updateHistoryEntrySQL, status, pending, nickname, since); err != nil {
+	if _, err := tx.ExecContext(ctx, updateHistoryEntrySQL, status, autoCalculated, nickname, since); err != nil {
 		return fmt.Errorf("updating history entry failed: %w", err)
 	}
 	return nil
@@ -967,12 +1003,13 @@ func AddUserHistoryEntryTx(
 	status MemberStatus,
 	since time.Time,
 	nickname string,
+	autoCalculated bool,
 	meetingID *int64,
 	decisionMaker string,
 ) error {
 	var insertHistoryEntrySQL = `INSERT INTO member_history ` +
-		`(nickname, committees_id, status, since, pending, decision_reason, decision_maker) VALUES ` +
-		`(?, ?, ?, ?, TRUE, ?, ?)`
+		`(nickname, committees_id, status, since, auto_calculated, decision_reason, decision_maker) VALUES ` +
+		`(?, ?, ?, ?, ?, ?, ?)`
 	if _, err := tx.ExecContext(
 		ctx,
 		insertHistoryEntrySQL,
@@ -980,6 +1017,7 @@ func AddUserHistoryEntryTx(
 		committeeID,
 		status,
 		since,
+		autoCalculated,
 		meetingID,
 		decisionMaker,
 	); err != nil {

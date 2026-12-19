@@ -62,7 +62,8 @@ CREATE TABLE member_history (
     committees_id   INTEGER   NOT NULL REFERENCES committees(id) ON DELETE CASCADE,
     status          INTEGER   NOT NULL DEFAULT 0 REFERENCES member_status(id) ON DELETE CASCADE,
     since           TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    pending         BOOLEAN   NOT NULL DEFAULT TRUE,
+    -- auto_calculated = true means status was automatically calculated by OQC and not edited by a chair
+    auto_calculated BOOLEAN   NOT NULL DEFAULT TRUE,
     decision_reason INTEGER   REFERENCES meetings(id),
     decision_maker  VARCHAR   REFERENCES users(nickname),
     UNIQUE(nickname, committees_id, since)

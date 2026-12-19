@@ -435,6 +435,8 @@ func (c *Controller) meetingStatus(w http.ResponseWriter, r *http.Request) {
 	c.meetingStatusError(w, r, "")
 }
 
+// getPrevNewMemberStatus returns the current and the previous member status of the given user history. If
+// the history is not long enough to contain to different statuses it returns the same status twice.
 func getPrevNewMemberStatus(
 	history models.UserHistory,
 	status models.MeetingStatus,
@@ -450,7 +452,7 @@ func getPrevNewMemberStatus(
 	} else if len(history) > 1 {
 		prevEntry := *history[len(history)-2]
 		latestEntry := *history[len(history)-1]
-		if status == models.MeetingInReview && !latestEntry.Pending {
+		if status == models.MeetingInReview && !latestEntry.AutoCalculated {
 			// It might be that no new (pending) entry was made by OQC itself yet
 			prevStatus = latestEntry.Status
 		} else {
@@ -763,38 +765,6 @@ func (c *Controller) meetingFinish(w http.ResponseWriter, r *http.Request) {
 	if meeting == nil {
 		c.chair(w, r)
 		return
-	}
-	members, err := models.LoadCommitteeUsers(ctx, c.db, committeeID, &meeting.StartTime)
-	if !check(w, r, err) {
-		return
-	}
-	histories, err := models.LoadUsersHistories(ctx, c.db, committeeID)
-	if !check(w, r, err) {
-		return
-	}
-
-	for _, member := range members {
-		userHistory := histories[member.Nickname]
-		historyLength := len(userHistory)
-		if historyLength == 0 {
-			continue
-		}
-		lastHistoryEntry := userHistory[historyLength-1]
-		if lastHistoryEntry.Pending {
-			if historyLength == 1 || lastHistoryEntry.Status != userHistory[historyLength-2].Status {
-				// If there is only one entry or if the status did change we want to persist the new status
-				err = models.UpdateUserHistoryEntryTx(ctx, tx, lastHistoryEntry.Status, member.Nickname, lastHistoryEntry.Since, false)
-				if err != nil {
-					return
-				}
-			} else if lastHistoryEntry.Status == userHistory[historyLength-2].Status {
-				// If the status didn't change we have to remove the latest entry if it's pending
-				err = models.DeleteUserHistoryEntryTx(ctx, tx, committeeID, member.Nickname, lastHistoryEntry.Since)
-				if err != nil {
-					return
-				}
-			}
-		}
 	}
 	err = models.UpdateMeetingStatusTx(
 		ctx,
