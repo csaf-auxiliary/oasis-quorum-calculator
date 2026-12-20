@@ -176,7 +176,14 @@ func (c *Controller) memberStatusStore(w http.ResponseWriter, r *http.Request) {
 		length := len(userHistory)
 		target := &models.UserHistoryEntry{DecisionReason: &meetingID, AutoCalculated: false}
 		idx, found := slices.BinarySearchFunc(userHistory, target, func(a, b *models.UserHistoryEntry) int {
-			return a.Since.Compare(b.Since)
+			if result := a.Since.Compare(b.Since); result != 0 {
+				return result
+			}
+			if a.AutoCalculated == b.AutoCalculated {
+				return 0
+			}
+			// does not matter if 1 or -1
+			return -1
 		})
 		if length > 0 && found {
 			manuallyCreatedEntry := userHistory[idx]
