@@ -183,18 +183,12 @@ func (c *Controller) memberStatusStore(w http.ResponseWriter, r *http.Request) {
 			since := manuallyCreatedEntry.Since
 			err = models.UpdateUserHistoryEntryTx(ctx, tx, membershipStatus, nickname, since, true)
 		} else {
-			var meeting *models.Meeting
-			meeting, err = models.LoadMeeting(ctx, c.db, meetingID, committeeID)
-			if !check(w, r, err) {
-				return
-			}
-			updateTime := misc.CalculateEndpoint(meeting.StartTime, meeting.StopTime)
 			err = models.AddUserHistoryEntryTx(
 				ctx,
 				tx,
 				committeeID,
 				membershipStatus,
-				updateTime,
+				time.Now(),
 				nickname,
 				false,
 				&meetingID,
