@@ -74,6 +74,19 @@ func (c *Controller) committeeMemberDetails(w http.ResponseWriter, r *http.Reque
 	if !check(w, r, err) {
 		return
 	}
+	// If an auto-calculated status was overwritten by a chair do not display it in the member status changes
+	var userHistory models.UserHistory
+	for _, entry := range histories[nickname] {
+		foundDupl := slices.ContainsFunc(histories[nickname], func(e *models.UserHistoryEntry) bool {
+			if entry.AutoCalculated && !e.AutoCalculated && entry.DecisionReason == e.DecisionReason {
+				return true
+			}
+			return false
+		})
+		if !foundDupl {
+			userHistory = append(userHistory, entry)
+		}
+	}
 
 	data := templateData{
 		"Session":   auth.SessionFromContext(ctx),
@@ -445,6 +458,7 @@ func getPrevNewMemberStatus(
 		prevStatus models.MemberStatus
 		newStatus  models.MemberStatus
 	)
+	// If there is only one entry it was made by the admin.
 	if len(history) == 1 {
 		entry := *history[len(history)-1]
 		prevStatus = entry.Status
@@ -452,13 +466,21 @@ func getPrevNewMemberStatus(
 	} else if len(history) > 1 {
 		prevEntry := *history[len(history)-2]
 		latestEntry := *history[len(history)-1]
-		if status == models.MeetingInReview && !latestEntry.AutoCalculated {
-			// It might be that no new (pending) entry was made by OQC itself yet
-			prevStatus = latestEntry.Status
-		} else {
+		if len(history) == 2 {
 			prevStatus = prevEntry.Status
+			newStatus = latestEntry.Status
+		} else {
+			// History longer than 2 entries
+			nextToLastEntry := *history[len(history)-3]
+			if latestEntry.AutoCalculated {
+				prevStatus = prevEntry.Status
+				newStatus = latestEntry.Status
+			} else if prevEntry.AutoCalculated && !latestEntry.AutoCalculated {
+				// This is the case when the auto-calculated status was overwritten
+				prevStatus = nextToLastEntry.Status
+				newStatus = prevEntry.Status
+			}
 		}
-		newStatus = latestEntry.Status
 	}
 	return prevStatus, newStatus
 }
