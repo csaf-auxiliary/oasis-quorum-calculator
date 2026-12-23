@@ -23,14 +23,23 @@ import (
 
 func (c *Controller) users(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	users, err := models.LoadAllUsers(ctx, c.db)
+	users, err := models.LoadAllUsers(ctx, c.db, true)
 	if !check(w, r, err) {
 		return
 	}
+	var activeUsers, deactivatedUsers []*models.User
+	for _, user := range users {
+		if user.Active {
+			activeUsers = append(activeUsers, user)
+		} else {
+			deactivatedUsers = append(deactivatedUsers, user)
+		}
+	}
 	data := templateData{
-		"Users":   users,
-		"Session": auth.SessionFromContext(ctx),
-		"User":    auth.UserFromContext(ctx),
+		"Users":            activeUsers,
+		"DeactivatedUsers": deactivatedUsers,
+		"Session":          auth.SessionFromContext(ctx),
+		"User":             auth.UserFromContext(ctx),
 	}
 	check(w, r, c.tmpls.ExecuteTemplate(w, "users.tmpl", data))
 }
@@ -81,7 +90,7 @@ func (c *Controller) usersStore(w http.ResponseWriter, r *http.Request) {
 		filter := misc.Filter(slices.Values(r.Form["users"]), func(nickname string) bool {
 			return nickname != "admin" && nickname != me
 		})
-		if !check(w, r, models.DeleteUsersByNickname(r.Context(), c.db, filter)) {
+		if !check(w, r, models.DeactivateUsersByNickname(r.Context(), c.db, filter, me)) {
 			return
 		}
 	}
@@ -141,7 +150,7 @@ func (c *Controller) userEdit(w http.ResponseWriter, r *http.Request) {
 	if !check(w, r, err) {
 		return
 	}
-	if user == nil {
+	if user == nil || !user.Active {
 		c.users(w, r)
 		return
 	}
@@ -236,7 +245,7 @@ func (c *Controller) userCommitteesStore(w http.ResponseWriter, r *http.Request)
 			if ms == nil {
 				ms = &models.Membership{
 					Committee: &models.Committee{ID: committee.ID},
-					Status:    models.Member,
+					Status:    models.NoMember,
 				}
 				memberships[committee.ID] = ms
 			}
@@ -255,9 +264,13 @@ func (c *Controller) userCommitteesStore(w http.ResponseWriter, r *http.Request)
 					ms.Roles = append(ms.Roles, models.MemberRole)
 				}
 			} else {
+				var roles []models.Role
+				if status != models.NoMember {
+					roles = append(roles, models.MemberRole)
+				}
 				ms = &models.Membership{
 					Committee: &models.Committee{ID: committee.ID},
-					Roles:     []models.Role{models.MemberRole},
+					Roles:     roles,
 					Status:    status,
 				}
 				memberships[committee.ID] = ms
@@ -267,7 +280,13 @@ func (c *Controller) userCommitteesStore(w http.ResponseWriter, r *http.Request)
 
 	nickname := r.FormValue("nickname")
 	if !check(w, r, models.UpdateMemberships(
-		ctx, c.db, nickname, maps.Values(memberships))) {
+		ctx,
+		c.db,
+		nickname,
+		maps.Values(memberships),
+		nil,
+		&session.Nickname,
+	)) {
 		return
 	}
 	user, err := models.LoadUser(ctx, c.db, nickname, nil)

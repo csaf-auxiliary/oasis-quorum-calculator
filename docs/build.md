@@ -6,8 +6,8 @@
 
 # Build
 
-To build OQC you need a
-[Go compiler](https://go.dev/dl/) at least of version 1.26.11.
+To build OQC you need a [Go compiler](https://go.dev/dl/),
+see [go.mod](../go.mod) for the minium version requirement.
 
 OQC uses [SQLite 3](https://www.sqlite.org) which is written in C
 as its database backend. So you need a working `gcc` compiler.

@@ -33,6 +33,9 @@ go.work.sum
 *.log
 *.sqlite
 
+# created template
+web/templates/notices.tmpl
+
 # configs that are not part of the documentation
 *.toml
 !docs/example-oqcd.toml

@@ -13,8 +13,10 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
 {{- $member    := Role "member" }}
 {{- $user      := .User }}
 {{- $attended  := .Attended }}
+{{- $otherCommittees  := .OtherCommittees }}
 {{- $meetingOnHold    := MeetingStatus "onhold" }}
 {{- $meetingRunning   := MeetingStatus "running" }}
+{{- $meetingConcluded   := MeetingStatus "concluded" }}
 {{- $allRunningFilter := RunningFilter.And (MeetingCommitteeIDsFilter ($user.CommitteesWithRole $member)) }}
 {{- $runningExist     := $meetings.Contains $allRunningFilter }}
 {{ if $runningExist }}
@@ -65,8 +67,11 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
 <fieldset>
   <legend>Committee: <strong>{{ .Name }}</strong></legend>
   {{ $filter := CommitteeIDFilter .ID }}
-  {{ if $meetings.Contains $filter }}
   <a href="/meetings_overview?SESSIONID={{ $sessionID }}&committee={{ $committeeID }}">Meetings overview</a><br>
+  <a href="/committee_member_overview?&committee={{ $committeeID }}">Members overview</a><br>
+  {{ if $user.IsMember .Name }}
+    <a href="/absent_overview?SESSIONID={{ $sessionID }}&committee={{ $committeeID }}">Absent overview</a><br>
+  {{ end }}
   <table>
   <thead>
     <tr>
@@ -84,7 +89,9 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
         <a href="/meeting_status?SESSIONID={{ $sessionID }}&meeting={{ .ID }}&committee={{ $committeeID }}">
           {{- if      eq .Status $meetingOnHold }}Waiting{{ if $att }} (Attending){{ end }}
           {{- else if eq .Status $meetingRunning }}<strong>Running</strong>
-          {{- else }}Concluded{{ if $att }} (Attended){{ end }}{{ end -}}
+          {{- else if eq .Status $meetingConcluded}}Concluded{{ if $att }} (Attended){{ end }}
+          {{- else}}Review{{ if $att }} (Attended){{ end }}
+          {{ end -}}
         </a>
         {{- if eq .Status $meetingRunning }}
           {{ if $att }}<a href="/member_attend?SESSIONID={{ $sessionID }}&meeting={{ .ID }}&committee={{ $committeeID }}&attend=false"><mark>Click&nbsp;to&nbsp;unregister&nbsp;my&nbsp;attendance!</mark></a>
@@ -100,7 +107,15 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
   {{ end }}
   </tbody>
   </table>
-  {{ end }}
+</fieldset>
+{{ end }}
+
+<h5>Not a member in the following committees</h5>
+{{ range $otherCommittees }}
+{{- $committeeID := .ID }}
+<fieldset>
+  <legend>Committee: <strong>{{ .Name }}</strong></legend>
+  <a href="/committee_member_overview?&committee={{ $committeeID }}">Members overview</a><br>
 </fieldset>
 {{ end }}
 {{ template "footer" }}

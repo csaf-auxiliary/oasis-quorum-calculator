@@ -15,6 +15,8 @@ import (
 	"errors"
 	"fmt"
 	"iter"
+	"log/slog"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -47,7 +49,7 @@ const (
 	Voting
 	// NoneVoting is a persistent none voter.
 	NoneVoting
-	// NoMember represents that the person is not a member any more.
+	// NoMember represents that the person is not a member anymore.
 	NoMember
 )
 
@@ -66,6 +68,7 @@ type User struct {
 	IsAdmin     bool
 	Memberships []*Membership
 	Password    *string
+	Active      bool
 }
 
 // HistoricalUser links a user to a Memberstatus
@@ -74,10 +77,13 @@ type HistoricalUser struct {
 	Status MemberStatus
 }
 
-// UserHistoryEntry is a point in time after this status applys.
+// UserHistoryEntry is a point in time afterUpdateMemberships this status applys.
 type UserHistoryEntry struct {
-	Since  time.Time
-	Status MemberStatus
+	Since          time.Time
+	Status         MemberStatus
+	AutoCalculated bool
+	DecisionReason *int64
+	DecisionMaker  *string
 }
 
 // UserHistory is a list of status values over time.
@@ -135,6 +141,22 @@ func ParseMemberStatus(s string) (MemberStatus, error) {
 	}
 }
 
+// Label returns a representation of the MemberStatus that can be displayed in the UI.
+func (ms MemberStatus) Label() string {
+	switch ms {
+	case Member:
+		return "Non-Voting Member"
+	case Voting:
+		return "Voting Member"
+	case NoneVoting:
+		return "Persistent Non-Voting Member"
+	case NoMember:
+		return "not a member anymore"
+	default:
+		return fmt.Sprintf("unknown member status (%d)", ms)
+	}
+}
+
 // String implements [fmt.Stringer].
 func (ms MemberStatus) String() string {
 	switch ms {
@@ -144,6 +166,8 @@ func (ms MemberStatus) String() string {
 		return "voting"
 	case NoneVoting:
 		return "nonevoting"
+	case NoMember:
+		return "nomember"
 	default:
 		return fmt.Sprintf("unknown member status (%d)", ms)
 	}
@@ -173,7 +197,8 @@ func (u *User) CommitteeByID(id int64) *Committee {
 
 // IsMember returns true if user is member of a committee with a given name.
 func (u *User) IsMember(committeeName string) bool {
-	return u.FindMembership(committeeName) != nil
+	ms := u.FindMembership(committeeName)
+	return ms != nil && ms.Status != NoMember
 }
 
 // MembershipByName matches a membership by the committee name.
@@ -268,6 +293,26 @@ func (uh UserHistory) Status(when time.Time) MemberStatus {
 	}
 }
 
+// GetEntriesWithMeetingID returns all history entries of the given users that were created because of the meeting with the given ID.
+func (uh UsersHistories) GetEntriesWithMeetingID(users []*User, meetingID int64) []*UserHistoryEntry {
+	filteredHistory := make([]*UserHistoryEntry, 0, len(users))
+	for _, user := range users {
+		filteredHistorySeq := misc.Filter(slices.Values(uh[user.Nickname]), func(entry *UserHistoryEntry) bool {
+			return entry.DecisionReason != nil && *entry.DecisionReason == meetingID
+		})
+		filteredHistory = slices.AppendSeq(filteredHistory, filteredHistorySeq)
+	}
+	return filteredHistory
+}
+
+// GetDecisionReason returns the value of DecisionReason or -1 if the pointer is nil
+func (uhe UserHistoryEntry) GetDecisionReason() int64 {
+	if uhe.DecisionReason == nil {
+		return -1
+	}
+	return *uhe.DecisionReason
+}
+
 // LoadUser loads a user with a given nickname from the database.
 func LoadUser(ctx context.Context, db *database.Database, nickname string, before *time.Time) (*User, error) {
 	tx, err := db.DB.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
@@ -278,6 +323,7 @@ func LoadUser(ctx context.Context, db *database.Database, nickname string, befor
 	return loadUserTx(ctx, tx, nickname, before)
 }
 
+// loadBasicUserTx loads a user with a ID from the database.
 func loadBasicUserTx(
 	ctx context.Context,
 	tx *sql.Tx,
@@ -285,7 +331,7 @@ func loadBasicUserTx(
 ) (*User, error) {
 	// Collect user details
 	user := User{Nickname: nickname}
-	const userSQL = `SELECT firstname, lastname, is_admin ` +
+	const userSQL = `SELECT firstname, lastname, is_admin, active ` +
 		`FROM users ` +
 		`WHERE nickname = ?`
 
@@ -293,6 +339,7 @@ func loadBasicUserTx(
 		&user.Firstname,
 		&user.Lastname,
 		&user.IsAdmin,
+		&user.Active,
 	); {
 	case errors.Is(err, sql.ErrNoRows):
 		return nil, nil
@@ -302,6 +349,7 @@ func loadBasicUserTx(
 	return &user, nil
 }
 
+// loadUserTx loads a user with a ID from the database.
 func loadUserTx(
 	ctx context.Context,
 	tx *sql.Tx,
@@ -355,8 +403,11 @@ func loadUserTx(
 
 	// Collect member status in comittees.
 	if len(user.Memberships) > 0 {
-		memberStatusSQL := `SELECT status FROM member_history ` +
-			`WHERE nickname = ? AND committees_id = ? `
+		memberStatusSQL := `SELECT mh.status FROM member_history mh ` +
+			`FULL OUTER JOIN meetings m ON mh.decision_reason = m.id ` +
+			// Only confirmed entries. If decision_reason is NULL the entry is from before the migration or made
+			// not as part of a meeting so it is final. This is also valid when the appropriate meeting was concluded.
+			`WHERE nickname = ? AND mh.committees_id = ? AND (m.status = 2 OR mh.decision_reason IS NULL) `
 		if before != nil {
 			memberStatusSQL += `AND unixepoch(since) < unixepoch(?) `
 		}
@@ -410,10 +461,13 @@ func (u *User) Store(ctx context.Context, db *database.Database) error {
 }
 
 // LoadAllUsers loads all user ordered by their nickname.
-func LoadAllUsers(ctx context.Context, db *database.Database) ([]*User, error) {
+func LoadAllUsers(ctx context.Context, db *database.Database, includeInactive bool) ([]*User, error) {
 	var users []*User
-	const loadSQL = `SELECT nickname, firstname, lastname, is_admin FROM users ` +
-		`ORDER BY nickname`
+	var loadSQL = `SELECT nickname, firstname, lastname, is_admin, active FROM users `
+	if !includeInactive {
+		loadSQL += `WHERE active = TRUE `
+	}
+	loadSQL += `ORDER BY nickname`
 	rows, err := db.DB.QueryContext(ctx, loadSQL)
 	if err != nil {
 		return nil, fmt.Errorf("loading users failed: %w", err)
@@ -426,6 +480,7 @@ func LoadAllUsers(ctx context.Context, db *database.Database) ([]*User, error) {
 			&user.Firstname,
 			&user.Lastname,
 			&user.IsAdmin,
+			&user.Active,
 		); err != nil {
 			return nil, fmt.Errorf("scanning users failed: %w", err)
 		}
@@ -437,21 +492,33 @@ func LoadAllUsers(ctx context.Context, db *database.Database) ([]*User, error) {
 	return users, nil
 }
 
-// DeleteUsersByNickname deletes users by their nicknames.
-func DeleteUsersByNickname(
+// DeactivateUsersByNickname deactivates users by their nicknames.
+func DeactivateUsersByNickname(
 	ctx context.Context,
 	db *database.Database,
 	nicknames iter.Seq[string],
+	decisionMaker string,
 ) error {
 	tx, err := db.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return nil
 	}
 	defer tx.Rollback()
-	const deleteSQL = `DELETE FROM users WHERE nickname = ?`
+	const deactivateSQL = `UPDATE users SET password = '', active = FALSE WHERE nickname = ?`
 	for nickname := range nicknames {
-		if _, err := tx.ExecContext(ctx, deleteSQL, nickname); err != nil {
-			return fmt.Errorf("deleting users failed: %w", err)
+		user, err := loadUserTx(ctx, tx, nickname, nil)
+		if err != nil {
+			return fmt.Errorf("loading user failed: %w", err)
+		}
+		memberships := map[int64]*Membership{}
+		for _, ms := range user.Memberships {
+			memberships[ms.Committee.ID] = ms
+			ms.Status = NoMember
+		}
+		slog.Info("trying to deactivate", "user", nickname)
+		UpdateMembershipsTx(ctx, tx, nickname, maps.Values(memberships), nil, &decisionMaker)
+		if _, err := tx.ExecContext(ctx, deactivateSQL, nickname); err != nil {
+			return fmt.Errorf("deactivating users failed: %w", err)
 		}
 	}
 	return tx.Commit()
@@ -493,12 +560,30 @@ func UpdateMemberships(
 	db *database.Database,
 	nickname string,
 	memberships iter.Seq[*Membership],
+	meetingID *int64,
+	decisionMaker *string,
 ) error {
 	tx, err := db.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
+	err = UpdateMembershipsTx(ctx, tx, nickname, memberships, meetingID, decisionMaker)
+	if err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// UpdateMembershipsTx updates the memberships of the user with a given nickname.
+func UpdateMembershipsTx(
+	ctx context.Context,
+	tx *sql.Tx,
+	nickname string,
+	memberships iter.Seq[*Membership],
+	meetingID *int64,
+	decisionMaker *string,
+) error {
 
 	// Identify committees the member was part of before being removed
 	const queryCommitteesSQL = `SELECT DISTINCT committees_id FROM committee_roles WHERE nickname = ?`
@@ -537,8 +622,8 @@ func UpdateMemberships(
 			`WHERE nickname = ? AND committees_id = ? ` +
 			`ORDER BY unixepoch(since) DESC LIMIT 1`
 		insertStatusSQL = `INSERT INTO member_history ` +
-			`(nickname, committees_id, status, since) ` +
-			`VALUES (?, ?, ?, ?)`
+			`(nickname, committees_id, status, since, auto_calculated, decision_reason, decision_maker) ` +
+			`VALUES (?, ?, ?, ?, FALSE, ?, ?)`
 	)
 	var insertRoleStmt, queryStatusStmt, insertStatusStmt *sql.Stmt
 
@@ -584,7 +669,15 @@ func UpdateMemberships(
 		}
 		// Insert NoMember if the previous status was not NoMember
 		if status != NoMember {
-			if _, err := insertStatusStmt.ExecContext(ctx, nickname, committeeID, NoMember, now); err != nil {
+			if _, err := insertStatusStmt.ExecContext(
+				ctx,
+				nickname,
+				committeeID,
+				NoMember,
+				now,
+				meetingID,
+				decisionMaker,
+			); err != nil {
 				return fmt.Errorf("inserting NoMember for committee %d failed: %w", committeeID, err)
 			}
 		}
@@ -611,12 +704,19 @@ func UpdateMemberships(
 		// Only insert new one if it differs from the previous.
 		if status != ms.Status {
 			if _, err := insertStatusStmt.ExecContext(
-				ctx, nickname, ms.Committee.ID, ms.Status, now); err != nil {
+				ctx,
+				nickname,
+				ms.Committee.ID,
+				ms.Status,
+				now,
+				meetingID,
+				decisionMaker,
+			); err != nil {
 				return fmt.Errorf("inserting status failed: %w", err)
 			}
 		}
 	}
-	return tx.Commit()
+	return nil
 }
 
 // LoadCommitteeUsers loads all users of a committee.
@@ -698,6 +798,23 @@ func IsUserExcusedFromMeetingTx(
 	return isExcused, nil
 }
 
+// UserMemberStatusSince figures out the member status
+// for a given user in a committee after a given point in time.
+// Returns false the user was not in the committee at this time.
+func UserMemberStatusSince(
+	ctx context.Context,
+	db *database.Database,
+	nickname string, committeeID int64,
+	when time.Time,
+) (MemberStatus, bool, error) {
+	tx, err := db.DB.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return 0, false, err
+	}
+	defer tx.Rollback()
+	return UserMemberStatusSinceTx(ctx, tx, nickname, committeeID, when)
+}
+
 // UserMemberStatusSinceTx figures out the member status
 // for a given user in a committee after a given point in time.
 // Returns false the user was not in the committee at this time.
@@ -728,14 +845,17 @@ func UpdateUserCommitteeStatusTx(
 	users iter.Seq2[string, MemberStatus],
 	committeeID int64,
 	since time.Time,
+	autoCalculated bool,
+	meetingID *int64,
+	decisionMaker *string,
 ) error {
 	const (
 		queryLastSQL = `SELECT status FROM member_history ` +
 			`WHERE nickname = ? AND committees_id = ? ` +
 			`ORDER by unixepoch(since) DESC LIMIT 1`
 		insertSQL = `INSERT INTO member_history ` +
-			`(nickname, committees_id, status, since) ` +
-			`VALUES(?, ?, ?, ?)`
+			`(nickname, committees_id, status, since, auto_calculated, decision_reason, decision_maker) ` +
+			`VALUES(?, ?, ?, ?, ?, ?, ?)`
 	)
 	qStmt, err := tx.PrepareContext(ctx, queryLastSQL)
 	if err != nil {
@@ -760,11 +880,25 @@ func UpdateUserCommitteeStatusTx(
 			}
 		}
 		if _, err := iStmt.ExecContext(
-			ctx, nickname, committeeID, status, since); err != nil {
+			ctx, nickname, committeeID, status, since, autoCalculated, meetingID, decisionMaker); err != nil {
 			return fmt.Errorf("inserting member status failed: %w", err)
 		}
 	}
 	return nil
+}
+
+// LoadUsersHistories loads the histories of the users of a committee.
+func LoadUsersHistories(
+	ctx context.Context,
+	db *database.Database,
+	committeeID int64,
+) (UsersHistories, error) {
+	tx, err := db.DB.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	return LoadUsersHistoriesTx(ctx, tx, committeeID)
 }
 
 // LoadUsersHistoriesTx loads the histories of the users of a committee.
@@ -773,7 +907,7 @@ func LoadUsersHistoriesTx(
 	tx *sql.Tx,
 	committeeID int64,
 ) (UsersHistories, error) {
-	const loadHistorySQL = `SELECT nickname, status, since FROM member_history ` +
+	var loadHistorySQL = `SELECT nickname, status, since, auto_calculated, decision_reason, decision_maker FROM member_history ` +
 		`WHERE committees_id = ? ` +
 		`ORDER BY nickname, unixepoch(since)`
 	rows, err := tx.QueryContext(ctx, loadHistorySQL, committeeID)
@@ -785,7 +919,14 @@ func LoadUsersHistoriesTx(
 	for rows.Next() {
 		var entry UserHistoryEntry
 		var nickname string
-		if err := rows.Scan(&nickname, &entry.Status, &entry.Since); err != nil {
+		if err := rows.Scan(
+			&nickname,
+			&entry.Status,
+			&entry.Since,
+			&entry.AutoCalculated,
+			&entry.DecisionReason,
+			&entry.DecisionMaker,
+		); err != nil {
 			return nil, fmt.Errorf("scanning user histories failed: %w", err)
 		}
 		userHistories[nickname] = append(userHistories[nickname], &entry)
@@ -794,4 +935,105 @@ func LoadUsersHistoriesTx(
 		return nil, fmt.Errorf("querying user histories failed: %w", err)
 	}
 	return userHistories, nil
+}
+
+// LoadUserHistoryForMeetingTx loads the history of a single user in the meeting with the given meeting ID.
+func LoadUserHistoryForMeetingTx(
+	ctx context.Context,
+	tx *sql.Tx,
+	nickname string,
+	meetingID int64,
+) (UserHistory, error) {
+	var loadHistorySQL = `SELECT status, since, auto_calculated, decision_reason, decision_maker FROM member_history ` +
+		`WHERE nickname = ? ` +
+		`AND decision_reason = ? ` +
+		`ORDER BY unixepoch(since)`
+	rows, err := tx.QueryContext(ctx, loadHistorySQL, nickname, meetingID)
+	if err != nil {
+		return nil, fmt.Errorf("querying user history entries failed: %w", err)
+	}
+	defer rows.Close()
+	var userHistory UserHistory
+	for rows.Next() {
+		var entry UserHistoryEntry
+		if err := rows.Scan(
+			&entry.Status,
+			&entry.Since,
+			&entry.AutoCalculated,
+			&entry.DecisionReason,
+			&entry.DecisionMaker,
+		); err != nil {
+			return nil, fmt.Errorf("scanning user history entries failed: %w", err)
+		}
+		userHistory = append(userHistory, &entry)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("querying user history entries failed: %w", err)
+	}
+	return userHistory, nil
+}
+
+// UpdateUserHistoryEntryTx updates a single entry of the history of a user.
+func UpdateUserHistoryEntryTx(
+	ctx context.Context,
+	tx *sql.Tx,
+	status MemberStatus,
+	nickname string,
+	since time.Time,
+	autoCalculated bool,
+) error {
+	var updateHistoryEntrySQL = `UPDATE member_history ` +
+		`SET (status, auto_calculated) = (?, ?)` +
+		`WHERE nickname = ? AND unixepoch(since) = unixepoch(?)`
+	if _, err := tx.ExecContext(ctx, updateHistoryEntrySQL, status, autoCalculated, nickname, since); err != nil {
+		return fmt.Errorf("updating history entry failed: %w", err)
+	}
+	return nil
+}
+
+// AddUserHistoryEntryTx adds a single entry of the history of a user.
+func AddUserHistoryEntryTx(
+	ctx context.Context,
+	tx *sql.Tx,
+	committeeID int64,
+	status MemberStatus,
+	since time.Time,
+	nickname string,
+	autoCalculated bool,
+	meetingID *int64,
+	decisionMaker string,
+) error {
+	var insertHistoryEntrySQL = `INSERT INTO member_history ` +
+		`(nickname, committees_id, status, since, auto_calculated, decision_reason, decision_maker) VALUES ` +
+		`(?, ?, ?, ?, ?, ?, ?)`
+	if _, err := tx.ExecContext(
+		ctx,
+		insertHistoryEntrySQL,
+		nickname,
+		committeeID,
+		status,
+		since,
+		autoCalculated,
+		meetingID,
+		decisionMaker,
+	); err != nil {
+		return fmt.Errorf("inserting history entry failed: %w", err)
+	}
+	return nil
+}
+
+// DeleteUserHistoryEntryTx deletes a single entry of the history of a user.
+func DeleteUserHistoryEntryTx(
+	ctx context.Context,
+	tx *sql.Tx,
+	committeeID int64,
+	nickname string,
+	since time.Time,
+) error {
+	var deleteHistoryEntrySQL = `DELETE FROM member_history ` +
+		`WHERE committees_id = ? AND nickname = ? AND unixepoch(since) = unixepoch(?)`
+	if _, err := tx.ExecContext(ctx, deleteHistoryEntrySQL, committeeID, nickname, since); err != nil {
+		return fmt.Errorf("deleting history entry failed: %w", err)
+	}
+	return nil
 }

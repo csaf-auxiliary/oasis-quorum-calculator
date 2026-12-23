@@ -13,6 +13,7 @@ import (
 	"encoding/csv"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"slices"
 	"strings"
@@ -26,21 +27,78 @@ import (
 func (c *Controller) chair(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	user := auth.UserFromContext(ctx)
+	committees := misc.Map(user.Committees(), (*models.Committee).GetID)
 	meetings, err := models.LoadMeetings(
 		ctx, c.db,
 		misc.Map(user.Committees(), (*models.Committee).GetID))
 	if !check(w, r, err) {
 		return
 	}
+	committeesMembers := make(map[int64][]*models.User)
+	for co := range committees {
+		users, err := models.LoadCommitteeUsers(ctx, c.db, co, nil)
+		if !check(w, r, err) {
+			return
+		}
+		committeesMembers[co] = users
+	}
+
 	data := templateData{
-		"Session":  auth.SessionFromContext(ctx),
-		"User":     user,
-		"Meetings": meetings,
+		"Session":           auth.SessionFromContext(ctx),
+		"User":              user,
+		"Meetings":          meetings,
+		"CommitteesMembers": committeesMembers,
 	}
 	check(w, r, c.tmpls.ExecuteTemplate(w, "chair.tmpl", data))
 }
 
-func (c *Controller) absentOverview(w http.ResponseWriter, r *http.Request) {
+func (c *Controller) committeeMemberDetails(w http.ResponseWriter, r *http.Request) {
+	var (
+		committeeID, err = misc.Atoi64(r.FormValue("committee"))
+		nickname         = r.FormValue("nickname")
+		ctx              = r.Context()
+	)
+	if !checkParam(w, err) {
+		return
+	}
+
+	committee, err := models.LoadCommittee(ctx, c.db, committeeID)
+	if !check(w, r, err) {
+		return
+	}
+	member, err := models.LoadUser(ctx, c.db, nickname, nil)
+	if !check(w, r, err) {
+		return
+	}
+	histories, err := models.LoadUsersHistories(ctx, c.db, committeeID)
+	if !check(w, r, err) {
+		return
+	}
+	// If an auto-calculated status was overwritten by a chair do not display it in the member status changes
+	var userHistory models.UserHistory
+	for _, entry := range histories[nickname] {
+		foundDupl := slices.ContainsFunc(histories[nickname], func(e *models.UserHistoryEntry) bool {
+			if entry.AutoCalculated && !e.AutoCalculated && entry.DecisionReason == e.DecisionReason {
+				return true
+			}
+			return false
+		})
+		if !foundDupl {
+			userHistory = append(userHistory, entry)
+		}
+	}
+
+	data := templateData{
+		"Session":   auth.SessionFromContext(ctx),
+		"Committee": committee,
+		"Member":    member,
+		"History":   histories[nickname],
+		"User":      auth.UserFromContext(ctx),
+	}
+	check(w, r, c.htmxTmpls.ExecuteTemplate(w, "committee_member_details.tmpl", data))
+}
+
+func (c *Controller) committeeMemberOverview(w http.ResponseWriter, r *http.Request) {
 	var (
 		committeeID, err = misc.Atoi64(r.FormValue("committee"))
 		ctx              = r.Context()
@@ -49,10 +107,6 @@ func (c *Controller) absentOverview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user := auth.UserFromContext(ctx)
-	memberAbsent, err := models.LoadAbsent(ctx, c.db, committeeID)
-	if !check(w, r, err) {
-		return
-	}
 	committee, err := models.LoadCommittee(ctx, c.db, committeeID)
 	if !check(w, r, err) {
 		return
@@ -63,13 +117,12 @@ func (c *Controller) absentOverview(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data := templateData{
-		"Session":      auth.SessionFromContext(ctx),
-		"User":         user,
-		"Committee":    committee,
-		"Members":      members,
-		"MemberAbsent": memberAbsent,
+		"Session":   auth.SessionFromContext(ctx),
+		"Committee": committee,
+		"Members":   members,
+		"User":      user,
 	}
-	check(w, r, c.tmpls.ExecuteTemplate(w, "absent_overview.tmpl", data))
+	check(w, r, c.htmxTmpls.ExecuteTemplate(w, "committee_member_overview.tmpl", data))
 }
 
 func (c *Controller) absentStore(w http.ResponseWriter, r *http.Request) {
@@ -395,6 +448,43 @@ func (c *Controller) meetingStatus(w http.ResponseWriter, r *http.Request) {
 	c.meetingStatusError(w, r, "")
 }
 
+// getPrevNewMemberStatus returns the current and the previous member status of the given user history. If
+// the history is not long enough to contain to different statuses it returns the same status twice.
+func getPrevNewMemberStatus(
+	history models.UserHistory,
+	status models.MeetingStatus,
+) (models.MemberStatus, models.MemberStatus) {
+	var (
+		prevStatus models.MemberStatus
+		newStatus  models.MemberStatus
+	)
+	// If there is only one entry it was made by the admin.
+	if len(history) == 1 {
+		entry := *history[len(history)-1]
+		prevStatus = entry.Status
+		newStatus = entry.Status
+	} else if len(history) > 1 {
+		prevEntry := *history[len(history)-2]
+		latestEntry := *history[len(history)-1]
+		if len(history) == 2 {
+			prevStatus = prevEntry.Status
+			newStatus = latestEntry.Status
+		} else {
+			// History longer than 2 entries
+			nextToLastEntry := *history[len(history)-3]
+			if latestEntry.AutoCalculated {
+				prevStatus = prevEntry.Status
+				newStatus = latestEntry.Status
+			} else if prevEntry.AutoCalculated && !latestEntry.AutoCalculated {
+				// This is the case when the auto-calculated status was overwritten
+				prevStatus = nextToLastEntry.Status
+				newStatus = prevEntry.Status
+			}
+		}
+	}
+	return prevStatus, newStatus
+}
+
 func (c *Controller) meetingStatusError(
 	w http.ResponseWriter,
 	r *http.Request,
@@ -403,6 +493,7 @@ func (c *Controller) meetingStatusError(
 	var (
 		meetingID, err1   = misc.Atoi64(r.FormValue("meeting"))
 		committeeID, err2 = misc.Atoi64(r.FormValue("committee"))
+		meetingStatus, _  = models.ParseMeetingStatus(r.FormValue("status"))
 		ctx               = r.Context()
 	)
 	if !checkParam(w, err1, err2) {
@@ -429,25 +520,29 @@ func (c *Controller) meetingStatusError(
 		return
 	}
 
-	// Number of all members, number of voting members, number of voters attending the meeting,
-	// number of permanent non-voters, number of members with no voting rights.
-	var numTotal, numVoters, attendingVoters, numNonVoters, numMembers int
-
-	allUsers, err := models.LoadAllUsers(ctx, c.db)
+	allUsers, err := models.LoadAllUsers(ctx, c.db, true)
+	if !check(w, r, err) {
+		return
+	}
 
 	tx, err := c.db.DB.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
-	if err != nil {
+	if !check(w, r, err) {
 		return
 	}
 	defer tx.Rollback() // Rollback on error or if commit is not reached
 
 	// Load all user histories for the given committee
 	allUsersHistories, err := models.LoadUsersHistoriesTx(ctx, tx, committeeID)
-	if err != nil {
+	if !check(w, r, err) {
 		return
 	}
 
-	var historicalUsers []*models.HistoricalUser
+	var (
+		historicalUsers []*models.HistoricalUser
+		// Number of all members, number of voting members, number of voters attending the meeting,
+		// number of permanent non-voters, number of members with no voting rights.
+		numTotal, numVoters, attendingVoters, numNonVoters, numMembers int
+	)
 
 	// Go over all users to include those that have left the committee since
 	for _, user := range allUsers {
@@ -458,7 +553,9 @@ func (c *Controller) meetingStatusError(
 
 		// if the User was part of the committee at meeting start, get Status they had at the time
 		if found {
-			realStatus = userHistory.Status(meeting.StartTime)
+			// We have to consider the case where users get their status in the same minute the meeting starts.
+			startTime := meeting.StartTime.Add(time.Minute)
+			realStatus = userHistory.Status(startTime)
 		}
 
 		if realStatus != models.NoMember {
@@ -498,6 +595,43 @@ func (c *Controller) meetingStatusError(
 		return a.Compare(b.User)
 	})
 
+	if !check(w, r, err) {
+		return
+	}
+	histories := map[string]models.MemberStatus{}
+	prevStatus := map[string]models.MemberStatus{}
+	newStatus := map[string]models.MemberStatus{}
+
+	type StatusChange struct {
+		Nickname      string
+		Status        models.MemberStatus
+		DecisionMaker string
+	}
+	statusChanges := make([]StatusChange, 0, numMembers)
+	for _, member := range historicalUsers {
+		nickname := member.Nickname
+		history := allUsersHistories[nickname]
+		status, _, err := models.UserMemberStatusSince(ctx, c.db, nickname, meeting.CommitteeID, meeting.StopTime)
+		if !check(w, r, err) {
+			return
+		}
+		histories[nickname] = status
+		if p, n := getPrevNewMemberStatus(history, meetingStatus); p != n || meetingStatus == models.MeetingInReview {
+			prevStatus[nickname] = p
+			newStatus[nickname] = n
+		}
+		for _, entry := range history {
+			if entry.DecisionReason != nil && *entry.DecisionReason == meetingID {
+				change := StatusChange{
+					Nickname:      nickname,
+					Status:        entry.Status,
+					DecisionMaker: *entry.DecisionMaker,
+				}
+				statusChanges = append(statusChanges, change)
+			}
+		}
+	}
+
 	data := templateData{
 		"Session":        auth.SessionFromContext(ctx),
 		"User":           auth.UserFromContext(ctx),
@@ -507,12 +641,173 @@ func (c *Controller) meetingStatusError(
 		"Quorum":         &quorum,
 		"Committee":      committee,
 		"AlreadyRunning": alreadyRunning,
+		"PrevStatus":     prevStatus,
+		"NewStatus":      newStatus,
+		"Histories":      histories,
+		"StatusChanges":  statusChanges,
 	}
 	if errMsg != "" {
 		data.error(errMsg)
 	}
 
-	check(w, r, c.tmpls.ExecuteTemplate(w, "meeting_status.tmpl", data))
+	if meetingStatus == models.MeetingInReview {
+		check(w, r, c.htmxTmpls.ExecuteTemplate(w, "meeting_review.tmpl", data))
+	} else {
+		meetings, err := models.LoadLastNMeetingsTx(ctx, tx, committeeID, 3, &meeting.StartTime)
+		var prevReviewMeetings []*models.Meeting
+		for _, meeting := range meetings {
+			if meeting.Status == models.MeetingInReview && meeting.ID != meetingID {
+				prevReviewMeetings = append(prevReviewMeetings, meeting)
+			}
+		}
+		if !check(w, r, err) {
+			return
+		}
+		data["PrevReviewMeetings"] = prevReviewMeetings
+		check(w, r, c.tmpls.ExecuteTemplate(w, "meeting_status.tmpl", data))
+	}
+}
+
+func (c *Controller) meetingReview(w http.ResponseWriter, r *http.Request) {
+	var (
+		meetingID, err1   = misc.Atoi64(r.FormValue("meeting"))
+		committeeID, err2 = misc.Atoi64(r.FormValue("committee"))
+		ctx               = r.Context()
+	)
+	if !checkParam(w, err1, err2) {
+		return
+	}
+	meeting, err := models.LoadMeeting(ctx, c.db, meetingID, committeeID)
+	if !check(w, r, err) {
+		return
+	}
+	if meeting == nil {
+		c.chair(w, r)
+		return
+	}
+	members, err := models.LoadCommitteeUsers(ctx, c.db, committeeID, &meeting.StartTime)
+	if !check(w, r, err) {
+		return
+	}
+	attendees, err := meeting.Attendees(ctx, c.db)
+	if !check(w, r, err) {
+		return
+	}
+	committee, err := models.LoadCommittee(ctx, c.db, committeeID)
+	if !check(w, r, err) {
+		return
+	}
+	alreadyRunning, err := models.HasCommitteeRunningMeeting(ctx, c.db, committeeID)
+	if !check(w, r, err) {
+		return
+	}
+
+	var numVoters, attendingVoters, numNonVoters, numMembers int
+	for _, member := range members {
+		if ms := member.FindMembership(committee.Name); ms != nil &&
+			ms.HasRole(models.MemberRole) {
+			switch ms.Status {
+			case models.Voting:
+				numVoters++
+				if attendees[member.Nickname] {
+					attendingVoters++
+				}
+			case models.NoneVoting:
+				numNonVoters++
+			case models.Member:
+				numMembers++
+			}
+		}
+	}
+
+	quorum := models.Quorum{
+		Total:           len(members),
+		Member:          numMembers,
+		Voting:          numVoters,
+		AttendingVoting: attendingVoters,
+		Attending:       len(attendees),
+		NonVoting:       numNonVoters,
+	}
+
+	slices.SortFunc(members, (*models.User).Compare)
+
+	histories, err := models.LoadUsersHistories(ctx, c.db, committeeID)
+	if !check(w, r, err) {
+		return
+	}
+
+	prevStatus := map[string]models.MemberStatus{}
+	newStatus := map[string]models.MemberStatus{}
+	for _, member := range members {
+		nickname := member.Nickname
+		history := histories[nickname]
+		p, n := getPrevNewMemberStatus(history, models.MeetingInReview)
+		prevStatus[nickname] = p
+		newStatus[nickname] = n
+	}
+
+	data := templateData{
+		"Session":        auth.SessionFromContext(ctx),
+		"User":           auth.UserFromContext(ctx),
+		"Meeting":        meeting,
+		"Members":        members,
+		"Attendees":      attendees,
+		"Quorum":         &quorum,
+		"Committee":      committee,
+		"PrevStatus":     prevStatus,
+		"NewStatus":      newStatus,
+		"AlreadyRunning": alreadyRunning,
+	}
+
+	slices.SortFunc(members, (*models.User).Compare)
+	check(w, r, c.htmxTmpls.ExecuteTemplate(w, "meeting_review.tmpl", data))
+}
+
+func (c *Controller) meetingFinish(w http.ResponseWriter, r *http.Request) {
+	var (
+		committeeID, err = misc.Atoi64(r.FormValue("committee"))
+		meetingID, err2  = misc.Atoi64(r.FormValue("meeting"))
+		ctx              = r.Context()
+		user             = auth.UserFromContext(ctx)
+	)
+	if !checkParam(w, err, err2) {
+		return
+	}
+	db := c.db
+	tx, err := db.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return
+	}
+	defer tx.Rollback()
+
+	meeting, err := models.LoadMeeting(ctx, c.db, meetingID, committeeID)
+	if !check(w, r, err) {
+		return
+	}
+	if meeting == nil {
+		c.chair(w, r)
+		return
+	}
+	err = models.UpdateMeetingStatusTx(
+		ctx,
+		tx,
+		meetingID,
+		committeeID,
+		models.MeetingConcluded,
+		models.ChangeMeetingStatusPrecondition,
+		nil,
+		time.Now(),
+		user,
+	)
+	if err != nil {
+		log.Printf("changing meeting status failed: %v", err)
+		return
+	}
+	if err := tx.Commit(); err != nil {
+		log.Printf("finishing meeting failed: %v", err)
+		return
+	}
+	c.meetingStatus(w, r)
 }
 
 func (c *Controller) meetingStatusStore(w http.ResponseWriter, r *http.Request) {
@@ -521,6 +816,7 @@ func (c *Controller) meetingStatusStore(w http.ResponseWriter, r *http.Request) 
 		committeeID, err2   = misc.Atoi64(r.FormValue("committee"))
 		meetingStatus, err3 = models.ParseMeetingStatus(r.FormValue("status"))
 		ctx                 = r.Context()
+		user                = auth.UserFromContext(ctx)
 	)
 	if !checkParam(w, err1, err2, err3) {
 		return
@@ -534,10 +830,15 @@ func (c *Controller) meetingStatusStore(w http.ResponseWriter, r *http.Request) 
 
 	// Whether to use time.Now() or not
 	timer := misc.CalculateEndpoint(meeting.StartTime, meeting.StopTime)
-	switch err := models.ChangeMeetingStatus(
-		ctx, c.db,
-		meetingID, committeeID, meetingStatus,
+	switch err := models.UpdateMeetingStatus(
+		ctx,
+		c.db,
+		meetingID,
+		committeeID,
+		meetingStatus,
+		models.ApplyUpDowngrades,
 		timer,
+		user,
 	); {
 	case errors.Is(err, models.ErrAlreadyRunning):
 		c.meetingStatusError(w, r, "Already have a running meeting in this committee.")
