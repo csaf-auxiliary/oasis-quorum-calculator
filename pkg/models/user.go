@@ -884,13 +884,6 @@ func UpdateUserCommitteeStatusTx(
 	return nil
 }
 
-// PreviousEntry returns the latest entry of the user history
-func (uh UsersHistories) PreviousEntry(nickname string) UserHistoryEntry {
-	var history = uh[nickname]
-	var last = history[len(history)-2]
-	return *last
-}
-
 // LoadUsersHistories loads the histories of the users of a committee.
 func LoadUsersHistories(
 	ctx context.Context,
