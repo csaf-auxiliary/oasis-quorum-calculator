@@ -403,8 +403,11 @@ func loadUserTx(
 
 	// Collect member status in comittees.
 	if len(user.Memberships) > 0 {
-		memberStatusSQL := `SELECT status FROM member_history ` +
-			`WHERE nickname = ? AND committees_id = ? AND auto_calculated = false `
+		memberStatusSQL := `SELECT mh.status FROM member_history mh ` +
+			`FULL OUTER JOIN meetings m ON mh.decision_reason = m.id ` +
+			// Only confirmed entries. If decision_reason is NULL the entry is from before the migration or made
+			// not as part of a meeting so it is final. This is also valid when the appropriate meeting was concluded.
+			`WHERE nickname = ? AND mh.committees_id = ? AND (m.status = 2 OR mh.decision_reason IS NULL) `
 		if before != nil {
 			memberStatusSQL += `AND unixepoch(since) < unixepoch(?) `
 		}
