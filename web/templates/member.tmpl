@@ -110,7 +110,9 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
 </fieldset>
 {{ end }}
 
-<h5>Not a member in the following committees</h5>
+{{ if gt (len $otherCommittees) 0 }}
+  <h5>Not a member in the following committees</h5>
+{{ end }}
 {{ range $otherCommittees }}
 {{- $committeeID := .ID }}
 <fieldset>
