@@ -240,3 +240,7 @@ Software-Engineering: 2026 Intevation GmbH <https://intevation.de>
 <textarea name="description"
        {{ if $concluded }}disabled{{ end }}>{{ if .Description }}{{ .Description }}{{ end }}</textarea>
 {{- end -}}
+
+{{- define "manually-edited-explanation" -}}
+  ✍ = manually edited status
+{{- end -}}

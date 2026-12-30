@@ -13,6 +13,7 @@ Software-Engineering: 2026 Intevation GmbH <https://intevation.de>
 {{- $committeeMembers    := .Members }}
 {{- $committee           := .Committee }}
 {{- $user                := .User }}
+{{- $latestEntries       := .LatestEntries }}
 {{- $membership          := .User.MembershipByID ($committee.ID)}}
 {{- $chair               := $membership.HasRole (Role "chair") }}
 {{- $secretary           := $membership.HasRole (Role "secretary") }}
@@ -52,11 +53,14 @@ Software-Engineering: 2026 Intevation GmbH <https://intevation.de>
             {{ end }}            
         </td>
         <td id="editable-status-{{ .Nickname }}">
-            {{ template "member_status_display" Args "Committee" $committee "Status" $ms.Status "Nickname" .Nickname "User" $user }}
+            {{- $entry := index (index $latestEntries .Nickname) 0 }}
+            {{- $autoCalculated := $entry.AutoCalculated }}
+            {{ template "member_status_display" Args "Committee" $committee "Status" $ms.Status "AutoCalculated" $autoCalculated "Nickname" .Nickname "User" $user }}
         </td>
         </tr>
     {{ end }}
     </tbody>
 </table>
+{{ template "manually-edited-explanation" }}
 </fieldset>
 {{ template "footer" }}

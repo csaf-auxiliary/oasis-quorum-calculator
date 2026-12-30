@@ -44,6 +44,9 @@ Software-Engineering: 2026 Intevation GmbH <https://intevation.de>
                         {{ if .DecisionMaker }}
                             {{ .DecisionMaker }}
                         {{ end }}
+                        {{ if and .DecisionMaker (not .AutoCalculated) }}
+                           	✍
+                        {{ end }}
                     </td>
                 </tr>
             {{ end }}
@@ -56,5 +59,6 @@ Software-Engineering: 2026 Intevation GmbH <https://intevation.de>
         {{ end }}
     </tbody>
 </table>
+{{ template "manually-edited-explanation" }}
 </fieldset>
 {{ template "footer" }}

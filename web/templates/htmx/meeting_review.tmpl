@@ -11,8 +11,7 @@ Software-Engineering: 2026 Intevation GmbH <https://intevation.de>
 {{ template "error" . }}
 {{- $meetingID      := .Meeting.ID }}
 {{- $attendees      := .Attendees }}
-{{- $prevStatus     := .PrevStatus }}
-{{- $newStatus      := .NewStatus }}
+{{- $oldNewStatus   := .OldNewStatus }}
 {{- $committee      := .Committee }}
 {{- $committeeID    := .Committee.ID }}
 {{- $committeeName  := .Committee.Name }}
@@ -74,17 +73,29 @@ Software-Engineering: 2026 Intevation GmbH <https://intevation.de>
         <td>{{ .Nickname }}</td>
     {{ end }}
     {{ $ms := .FindMembership $committeeName }}
+    {{- /* comment */ -}}
+    {{- $prev := index (index $oldNewStatus .Nickname) 0 }}
+    {{- $prevStatus := $prev.Status }}
+    {{- $new := index (index $oldNewStatus .Nickname) 1 }}
+    {{- $unchanged := eq $prevStatus $new.Status }}
     <td>
-      {{- $prev := index $prevStatus .Nickname }}
-      {{ if eq $prev $statusVoting }}Voting Member
-      {{ else if eq $prev $statusMember }}Non-Voting Member
-      {{ else if eq $prev $statusNoneVoting}}Persistent<br>Non-Voting<br>Member
+      {{ if eq $prevStatus $statusVoting }}Voting Member
+      {{ else if eq $prevStatus $statusMember }}Non-Voting Member
+      {{ else if eq $prevStatus $statusNoneVoting}}Persistent<br>Non-Voting<br>Member
       {{ else }}
         -
       {{ end }}
     </td>
     <td id="editable-status-{{ .Nickname }}">
-      {{ template "member_status_display" Args "Committee" $committee "MeetingID" $meetingID "Status" (index $newStatus .Nickname) "Nickname" .Nickname "User" $user }}
+      {{ template "member_status_display" Args
+        "Committee" $committee
+        "MeetingID" $meetingID
+        "Status" $new.Status
+        "StatusUnchanged" $unchanged
+        "AutoCalculated" $new.AutoCalculated
+        "Nickname" .Nickname
+        "User" $user
+      }}
     </td>
   </tr>
 {{ end }}
@@ -102,6 +113,10 @@ Software-Engineering: 2026 Intevation GmbH <https://intevation.de>
   </tr>
 </tfoot>
 </table>
+<div>
+    {{ template "manually-edited-explanation" }}
+</div>
+<br>
 <button>Confirm</button>
 </form>
 {{ end }}

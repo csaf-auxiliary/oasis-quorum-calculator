@@ -13,6 +13,8 @@ Software-Engineering: 2026 Intevation GmbH <https://intevation.de>
 {{- $meetingID          := .MeetingID }}
 {{- $nickname           := .Nickname }}
 {{- $status             := .Status }}
+{{- $statusUnchanged    := .StatusUnchanged }}
+{{- $autoCalculated     := .AutoCalculated }}
 {{- $statusVoting       := MemberStatus "voting" }}
 {{- $statusMember       := MemberStatus "member" }}
 {{- $statusNoneVoting   := MemberStatus "nonevoting" }}
@@ -23,20 +25,27 @@ Software-Engineering: 2026 Intevation GmbH <https://intevation.de>
 {{- $staff              := $membership.HasRole (Role "staff") }}
 
 <div class="editable-member-status">
-    <span>
-        {{ if eq $status $statusVoting }}Voting Member
-        {{ else if eq $status $statusMember }}Non-Voting Member
-        {{ else if eq $status $statusNoneVoting}}Persistent<br>Non-Voting<br>Member
-        {{ end }}
+    {{ if and (not (eq $statusUnchanged nil)) (eq $statusUnchanged true) }}
+        <span style="opacity: 70%;"><i>unchanged</i>
+    {{ else }}
+        <span>
+            {{ if eq $status $statusVoting }}Voting Member
+            {{ else if eq $status $statusMember }}Non-Voting Member
+            {{ else if eq $status $statusNoneVoting}}Persistent<br>Non-Voting<br>Member
+            {{ end }}
+    {{ end }}
+    {{ if and (or (eq $statusUnchanged nil) (eq $statusUnchanged false)) (eq $autoCalculated false) }}
+       	✍
+    {{ end }}
     </span>
-        {{ if and (or $chair $secretary $staff) ($user.IsMember $committee.Name) }}
-            <button
-                hx-get="/member_status_edit?status={{ $status }}&committee={{ $committee.ID }}{{if not (eq $meetingID -1) }}&meeting={{ $meetingID }}{{ end }}&nickname={{ $nickname }}"
-                hx-target="#editable-status-{{ .Nickname }}"
-            >
-            Edit
-            </button>
-        {{ end }}
+    {{ if and (or $chair $secretary $staff) ($user.IsMember $committee.Name) }}
+        <button
+            hx-get="/member_status_edit?status={{ $status }}&committee={{ $committee.ID }}{{if not (eq $meetingID -1) }}&meeting={{ $meetingID }}{{ end }}&nickname={{ $nickname }}"
+            hx-target="#editable-status-{{ .Nickname }}"
+        >
+        Edit
+        </button>
+    {{ end }}
 </div>
 {{- end -}}
 

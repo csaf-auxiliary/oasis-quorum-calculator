@@ -93,6 +93,14 @@ type UserHistory []*UserHistoryEntry
 // UsersHistories is a map of user names to their histories.
 type UsersHistories map[string]UserHistory
 
+type StatusChange struct {
+	Nickname       string
+	Status         MemberStatus
+	Since          time.Time
+	DecisionMaker  string
+	AutoCalculated bool
+}
+
 // ParseRole parses a role from a string.
 func ParseRole(s string) (Role, error) {
 	switch strings.ToLower(s) {
@@ -933,6 +941,60 @@ func LoadUsersHistoriesTx(
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("querying user histories failed: %w", err)
+	}
+	return userHistories, nil
+}
+
+// LoadUserLatestHistoryEntry loads the latest history entry for all members of a committee.
+func LoadUsersLatestHistoryEntry(
+	ctx context.Context,
+	db *database.Database,
+	committeeID int64,
+) (UsersHistories, error) {
+	tx, err := db.DB.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	return LoadUsersLatestHistoryEntryTx(ctx, tx, committeeID)
+}
+
+// LoadUserLatestHistoryEntryTx loads the latest history entry for all members of a committee.
+func LoadUsersLatestHistoryEntryTx(
+	ctx context.Context,
+	tx *sql.Tx,
+	committeeID int64,
+) (UsersHistories, error) {
+	// Only confirmed entries. If decision_reason is NULL the entry is from before the migration or made
+	// not as part of a meeting so it is final. This is also valid when the appropriate meeting was concluded.
+	var loadHistoryEntriesSQL = `SELECT distinct(nickname), mh.status, since, auto_calculated, decision_reason, decision_maker ` +
+		`FROM member_history mh ` +
+		`FULL OUTER JOIN meetings m ON mh.decision_reason = id ` +
+		`WHERE mh.committees_id = ? AND (m.status = 2 OR mh.decision_reason IS NULL) ` + // concluded
+		`ORDER BY unixepoch(since)`
+	rows, err := tx.QueryContext(ctx, loadHistoryEntriesSQL, committeeID)
+	if err != nil {
+		return nil, fmt.Errorf("querying user history entries failed: %w", err)
+	}
+	defer rows.Close()
+	userHistories := make(UsersHistories)
+	for rows.Next() {
+		var entry UserHistoryEntry
+		var nickname string
+		if err := rows.Scan(
+			&nickname,
+			&entry.Status,
+			&entry.Since,
+			&entry.AutoCalculated,
+			&entry.DecisionReason,
+			&entry.DecisionMaker,
+		); err != nil {
+			return nil, fmt.Errorf("scanning user history entries failed: %w", err)
+		}
+		userHistories[nickname] = append(userHistories[nickname], &entry)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("querying user history entries failed: %w", err)
 	}
 	return userHistories, nil
 }

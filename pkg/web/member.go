@@ -160,6 +160,7 @@ func (c *Controller) memberStatusStore(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var meetingID int64 = -1
+	autoCalculated := false
 	defer tx.Rollback()
 	// If formMeetingID is not empty the change happens as part of a meeting. If not the status
 	// is updated from somewhere else e.g. the member overview.
@@ -188,7 +189,8 @@ func (c *Controller) memberStatusStore(w http.ResponseWriter, r *http.Request) {
 		if length > 0 && found {
 			manuallyCreatedEntry := userHistory[idx]
 			since := manuallyCreatedEntry.Since
-			err = models.UpdateUserHistoryEntryTx(ctx, tx, membershipStatus, nickname, since, true)
+			autoCalculated = true
+			err = models.UpdateUserHistoryEntryTx(ctx, tx, membershipStatus, nickname, since, autoCalculated)
 		} else {
 			err = models.AddUserHistoryEntryTx(
 				ctx,
@@ -197,7 +199,7 @@ func (c *Controller) memberStatusStore(w http.ResponseWriter, r *http.Request) {
 				membershipStatus,
 				time.Now(),
 				nickname,
-				false,
+				autoCalculated,
 				&meetingID,
 				user.Nickname,
 			)
@@ -209,7 +211,7 @@ func (c *Controller) memberStatusStore(w http.ResponseWriter, r *http.Request) {
 			misc.Pair(nickname, membershipStatus),
 			committeeID,
 			time.Now(),
-			false,
+			autoCalculated,
 			nil,
 			&user.Nickname,
 		)
@@ -224,11 +226,12 @@ func (c *Controller) memberStatusStore(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data := templateData{
-		"Committee": committee,
-		"MeetingID": meetingID,
-		"Nickname":  nickname,
-		"Status":    membershipStatus,
-		"User":      user,
+		"Committee":      committee,
+		"MeetingID":      meetingID,
+		"Nickname":       nickname,
+		"Status":         membershipStatus,
+		"AutoCalculated": autoCalculated,
+		"User":           user,
 	}
 	check(w, r, c.htmxTmpls.ExecuteTemplate(w, "member_status_display.tmpl", data))
 }

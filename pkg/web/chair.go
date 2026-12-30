@@ -116,11 +116,13 @@ func (c *Controller) committeeMemberOverview(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
+	entries, err := models.LoadUsersLatestHistoryEntry(ctx, c.db, committee.ID)
 	data := templateData{
-		"Session":   auth.SessionFromContext(ctx),
-		"Committee": committee,
-		"Members":   members,
-		"User":      user,
+		"Session":       auth.SessionFromContext(ctx),
+		"Committee":     committee,
+		"Members":       members,
+		"User":          user,
+		"LatestEntries": entries,
 	}
 	check(w, r, c.htmxTmpls.ExecuteTemplate(w, "committee_member_overview.tmpl", data))
 }
@@ -452,37 +454,36 @@ func (c *Controller) meetingStatus(w http.ResponseWriter, r *http.Request) {
 // the history is not long enough to contain to different statuses it returns the same status twice.
 func getPrevNewMemberStatus(
 	history models.UserHistory,
-	status models.MeetingStatus,
-) (models.MemberStatus, models.MemberStatus) {
+) (models.UserHistoryEntry, models.UserHistoryEntry) {
 	var (
-		prevStatus models.MemberStatus
-		newStatus  models.MemberStatus
+		entryWithPrevStatus models.UserHistoryEntry
+		entryWithNewStatus  models.UserHistoryEntry
 	)
 	// If there is only one entry it was made by the admin.
 	if len(history) == 1 {
 		entry := *history[len(history)-1]
-		prevStatus = entry.Status
-		newStatus = entry.Status
+		entryWithPrevStatus = entry
+		entryWithNewStatus = entry
 	} else if len(history) > 1 {
 		prevEntry := *history[len(history)-2]
 		latestEntry := *history[len(history)-1]
 		if len(history) == 2 {
-			prevStatus = prevEntry.Status
-			newStatus = latestEntry.Status
+			entryWithPrevStatus = prevEntry
+			entryWithNewStatus = latestEntry
 		} else {
 			// History longer than 2 entries
 			nextToLastEntry := *history[len(history)-3]
 			if latestEntry.AutoCalculated {
-				prevStatus = prevEntry.Status
-				newStatus = latestEntry.Status
+				entryWithPrevStatus = prevEntry
+				entryWithNewStatus = latestEntry
 			} else if prevEntry.AutoCalculated && !latestEntry.AutoCalculated {
 				// This is the case when the auto-calculated status was overwritten
-				prevStatus = nextToLastEntry.Status
-				newStatus = prevEntry.Status
+				entryWithPrevStatus = nextToLastEntry
+				entryWithNewStatus = prevEntry
 			}
 		}
 	}
-	return prevStatus, newStatus
+	return entryWithPrevStatus, entryWithNewStatus
 }
 
 func (c *Controller) meetingStatusError(
@@ -599,15 +600,8 @@ func (c *Controller) meetingStatusError(
 		return
 	}
 	histories := map[string]models.MemberStatus{}
-	prevStatus := map[string]models.MemberStatus{}
-	newStatus := map[string]models.MemberStatus{}
-
-	type StatusChange struct {
-		Nickname      string
-		Status        models.MemberStatus
-		DecisionMaker string
-	}
-	statusChanges := make([]StatusChange, 0, numMembers)
+	statusChanges := make([]models.StatusChange, 0, numMembers)
+	oldNewStatus := map[string][]models.StatusChange{}
 	for _, member := range historicalUsers {
 		nickname := member.Nickname
 		history := allUsersHistories[nickname]
@@ -616,16 +610,36 @@ func (c *Controller) meetingStatusError(
 			return
 		}
 		histories[nickname] = status
-		if p, n := getPrevNewMemberStatus(history, meetingStatus); p != n || meetingStatus == models.MeetingInReview {
-			prevStatus[nickname] = p
-			newStatus[nickname] = n
+		if p, c := getPrevNewMemberStatus(history); p != c || meetingStatus == models.MeetingInReview {
+			prev := models.StatusChange{
+				Nickname:       nickname,
+				Status:         p.Status,
+				Since:          p.Since,
+				AutoCalculated: p.AutoCalculated,
+			}
+			if p.DecisionMaker != nil {
+				prev.DecisionMaker = *p.DecisionMaker
+			}
+			latest := models.StatusChange{
+				Nickname:       nickname,
+				Status:         c.Status,
+				Since:          c.Since,
+				AutoCalculated: c.AutoCalculated,
+			}
+			if c.DecisionMaker != nil {
+				latest.DecisionMaker = *c.DecisionMaker
+			}
+			oldNewStatus[nickname] = append(oldNewStatus[nickname], prev)
+			oldNewStatus[nickname] = append(oldNewStatus[nickname], latest)
 		}
 		for _, entry := range history {
 			if entry.DecisionReason != nil && *entry.DecisionReason == meetingID {
-				change := StatusChange{
-					Nickname:      nickname,
-					Status:        entry.Status,
-					DecisionMaker: *entry.DecisionMaker,
+				change := models.StatusChange{
+					Nickname:       nickname,
+					Status:         entry.Status,
+					Since:          entry.Since,
+					DecisionMaker:  *entry.DecisionMaker,
+					AutoCalculated: entry.AutoCalculated,
 				}
 				statusChanges = append(statusChanges, change)
 			}
@@ -641,8 +655,7 @@ func (c *Controller) meetingStatusError(
 		"Quorum":         &quorum,
 		"Committee":      committee,
 		"AlreadyRunning": alreadyRunning,
-		"PrevStatus":     prevStatus,
-		"NewStatus":      newStatus,
+		"OldNewStatus":   oldNewStatus,
 		"Histories":      histories,
 		"StatusChanges":  statusChanges,
 	}
@@ -736,14 +749,31 @@ func (c *Controller) meetingReview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	prevStatus := map[string]models.MemberStatus{}
-	newStatus := map[string]models.MemberStatus{}
+	oldNewStatus := map[string][]models.StatusChange{}
 	for _, member := range members {
 		nickname := member.Nickname
 		history := histories[nickname]
-		p, n := getPrevNewMemberStatus(history, models.MeetingInReview)
-		prevStatus[nickname] = p
-		newStatus[nickname] = n
+		p, c := getPrevNewMemberStatus(history)
+		prev := models.StatusChange{
+			Nickname:       nickname,
+			Status:         p.Status,
+			Since:          p.Since,
+			AutoCalculated: p.AutoCalculated,
+		}
+		if p.DecisionMaker != nil {
+			prev.DecisionMaker = *p.DecisionMaker
+		}
+		latest := models.StatusChange{
+			Nickname:       nickname,
+			Status:         c.Status,
+			Since:          c.Since,
+			AutoCalculated: c.AutoCalculated,
+		}
+		if c.DecisionMaker != nil {
+			latest.DecisionMaker = *c.DecisionMaker
+		}
+		oldNewStatus[nickname] = append(oldNewStatus[nickname], prev)
+		oldNewStatus[nickname] = append(oldNewStatus[nickname], latest)
 	}
 
 	data := templateData{
@@ -754,8 +784,7 @@ func (c *Controller) meetingReview(w http.ResponseWriter, r *http.Request) {
 		"Attendees":      attendees,
 		"Quorum":         &quorum,
 		"Committee":      committee,
-		"PrevStatus":     prevStatus,
-		"NewStatus":      newStatus,
+		"OldNewStatus":   oldNewStatus,
 		"AlreadyRunning": alreadyRunning,
 	}
 
