@@ -189,7 +189,6 @@ func (c *Controller) memberStatusStore(w http.ResponseWriter, r *http.Request) {
 		if length > 0 && found {
 			manuallyCreatedEntry := userHistory[idx]
 			since := manuallyCreatedEntry.Since
-			autoCalculated = true
 			err = models.UpdateUserHistoryEntryTx(ctx, tx, membershipStatus, nickname, since, autoCalculated)
 		} else {
 			err = models.AddUserHistoryEntryTx(
