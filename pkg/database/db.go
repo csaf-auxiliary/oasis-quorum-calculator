@@ -38,6 +38,10 @@ func sqlite3URL(url string) string {
 }
 
 // NewDatabase creates a new connection pool.
+//
+// Will also create the database, if it is not there.
+//
+// Runs migrations, if necessary and allowed.
 func NewDatabase(ctx context.Context, cfg *config.Database) (*Database, error) {
 
 	if cfg.Driver != "sqlite3" {

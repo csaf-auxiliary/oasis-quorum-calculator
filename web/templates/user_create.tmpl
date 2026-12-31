@@ -19,7 +19,7 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
          id="nickname"
          {{ if .Nickname }}value="{{ .Nickname }}"{{ end }}
          required><br>
-  <label for="admin">Admin:</label>
+  <label for="admin">Admin (cannot be member of committees):</label>
   <input type="checkbox"
          name="admin"
          value="admin"

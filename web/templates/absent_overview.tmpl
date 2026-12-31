@@ -9,15 +9,22 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
 */ -}}
 {{ template "header" . }}
 {{ template "error" . }}
-{{- $sessionID := .Session.ID }}
-{{- $user      := .User }}
+{{- $sessionID   := .Session.ID }}
+{{- $user        := .User }}
+{{- $committeeID := .Committee.ID }}
+{{- $membership  := .User.MembershipByID ($committeeID)}}
+{{- $chair       := $membership.HasRole (Role "chair") }}
+{{- $secretary   := $membership.HasRole (Role "secretary") }}
+{{- $staff       := $membership.HasRole (Role "staff") }}
 <fieldset>
-  <legend>Committee: <strong>{{ .Committee.Name }}</strong></legend>
+  <legend>Absences in committee <strong>{{ .Committee.Name }}</strong></legend>
   <form action="/absent_store?SESSIONID={{ $sessionID }}" method="post" accept-charset="UTF-8">
   <table>
   <thead>
     <tr>
-      <th></th>
+      {{ if or $chair $secretary $staff }}
+        <th></th>
+      {{ end }}
       <th>Name</th>
       <th>Start</th>
       <th>Stop</th>
@@ -26,9 +33,11 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
   <tbody>
   {{ range $index, $member := .MemberAbsent }}{{ with $member }}
     <tr>
-      <td>
-        <input type="checkbox" name="entries" id="check{{ $index }}" value="{{ .Name }};{{ .StartTime.UTC.Format "2006-01-02T15:04:05Z07:00" }}">
-      </td>
+      {{ if or $chair $secretary $staff }}
+        <td>
+          <input type="checkbox" name="entries" id="check{{ $index }}" value="{{ .Name }};{{ .StartTime.UTC.Format "2006-01-02T15:04:05Z07:00" }}">
+        </td>
+      {{ end }}
       <td>
         {{ .Name }}
       </td>
@@ -43,42 +52,46 @@ Software-Engineering: 2025 Intevation GmbH <https://intevation.de>
   {{ end }}
   </tbody>
   </table>
-  <input type="hidden" name="committee" value="{{ .Committee.ID }}">
-  <input type="reset" value="Clear">
-  <input type="submit" name="delete" value="Delete">
-  </form>
-</fieldset>
-
-<fieldset>
-  <legend>Add absent</legend>
-  <form action="/absent_create_store?SESSIONID={{ $sessionID }}" method="post" accept-charset="UTF-8">
-    <label for="nickname">Nickname</label>
-    <input list="members" id="nickname" name="nickname" value="" required>
-    <datalist id="members">
-     {{ range .Members }}
-      <option value="{{ .Nickname }}">
-    {{ end }}
-    </datalist>
-    <label for="start_time">Start time:</label>
-    <input type="datetime-local"
-           name="start_time"
-           id="start_time"
-           value=""
-           required>
-    <input type="text" name="timezone" value="UTC">
-    <br>
-
-    <label for="stop_time">Stop time:</label>
-    <input type="datetime-local"
-           name="stop_time"
-           id="stop_time"
-           value=""
-           required>
-    <br>
-    <input type="hidden" name="SESSIONID" value="{{ .Session.ID }}">
+  {{ if or $chair $secretary $staff }}
     <input type="hidden" name="committee" value="{{ .Committee.ID }}">
-    <input type="submit" value="Create">
-    <input type="reset" value="Reset">
+    <input type="reset" value="Clear">
+    <input type="submit" name="delete" value="Delete">
+  {{ end }}
   </form>
 </fieldset>
+
+{{ if or $chair $secretary $staff }}
+  <fieldset>
+    <legend>Add absent</legend>
+    <form action="/absent_create_store?SESSIONID={{ $sessionID }}" method="post" accept-charset="UTF-8">
+      <label for="nickname">Nickname</label>
+      <input list="members" id="nickname" name="nickname" value="" required>
+      <datalist id="members">
+       {{ range .Members }}
+        <option value="{{ .Nickname }}">
+      {{ end }}
+      </datalist>
+      <label for="start_time">Start time:</label>
+      <input type="datetime-local"
+             name="start_time"
+             id="start_time"
+             value=""
+             required>
+      <input type="text" name="timezone" value="UTC">
+      <br>
+
+      <label for="stop_time">Stop time:</label>
+      <input type="datetime-local"
+             name="stop_time"
+             id="stop_time"
+             value=""
+             required>
+      <br>
+      <input type="hidden" name="SESSIONID" value="{{ .Session.ID }}">
+      <input type="hidden" name="committee" value="{{ .Committee.ID }}">
+      <input type="submit" value="Create">
+      <input type="reset" value="Reset">
+    </form>
+  </fieldset>
+{{ end }}
 {{ template "footer" }}
